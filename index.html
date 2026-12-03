@@ -1243,7 +1243,7 @@
             <div class="btn-row">
               <button class="btn btn-primary btn-sm" onclick="changeAppPassword()">Simpan Password Baru</button>
               <button class="btn btn-soft btn-sm" id="settingsOfflineSyncBtn" onclick="manualSyncNow()">Sinkronkan Sekarang</button>
-              <button class="btn btn-danger-soft btn-sm" onclick="lockAppNow()">Kunci Layar</button>
+              <button class="btn btn-danger-soft btn-sm" onclick="lockAppNow()">Kunci Aplikasi</button>
             </div>
             <details style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
               <summary style="font-size:0.8rem; font-weight:600; color:var(--text-muted); cursor:pointer;">Pengaturan Lanjutan &amp; Cadangan Lokal</summary>
@@ -1465,6 +1465,7 @@
     // STORAGE KEYS & DEFAULT STATE
     // =========================================================================
     const STORAGE_KEY = 'ra_eeb_data_v1';
+    const SESSION_UNLOCKED_KEY = 'ra_eeb_session_unlocked_v1';
 
     const DEFAULT_SUBJECTS = [
       'Bahasa Indonesia',
@@ -1852,6 +1853,7 @@
 
     function completeLogin(syncedOnOpen = false) {
       isAppUnlocked = true;
+      localStorage.setItem(SESSION_UNLOCKED_KEY, '1');
       document.getElementById('lockScreen').style.display = 'none';
       document.getElementById('appShell').style.display = 'flex';
       if (window.innerWidth < 820) {
@@ -1865,6 +1867,7 @@
 
     function lockAppNow() {
       isAppUnlocked = false;
+      localStorage.removeItem(SESSION_UNLOCKED_KEY);
       location.reload();
     }
 
@@ -2024,8 +2027,6 @@
           }).format(new Date());
           state.settings.lastSync = nowStr;
           state.settings.pendingSync = 0;
-          localStorage.removeItem(DELETED_ATT_KEY);
-          localStorage.removeItem(DELETED_HOL_KEY);
           lastSyncedFingerprint = computeStateFingerprint(state);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (manual) showToast('Data berhasil disinkronkan ke Google Sheets!');
@@ -2174,8 +2175,18 @@
             refreshActiveViewsSilently();
           }
           if (showNotif) showToast('Data berhasil disinkronkan dari Cloud!');
-        } else if (showNotif) {
-          showToast('Gagal sinkron: ' + (json.message || 'Data kosong'));
+        } else {
+          const msg = String(json.message || '');
+          if (msg.toLowerCase().includes('password') || msg.toLowerCase().includes('pin')) {
+            localStorage.removeItem(SESSION_UNLOCKED_KEY);
+            isAppUnlocked = false;
+            document.getElementById('appShell').style.display = 'none';
+            document.getElementById('bottomNav').style.display = 'none';
+            document.getElementById('lockScreen').style.display = 'flex';
+            document.getElementById('loginError').textContent = 'Password telah diperbarui. Silakan masukkan password baru.';
+            return;
+          }
+          if (showNotif) showToast('Gagal sinkron: ' + (msg || 'Data kosong'));
         }
       } catch (e) {
         if (showNotif) showToast('Gagal terhubung ke Google Sheets.');
@@ -2408,6 +2419,10 @@
       saveState(true);
       renderDailyAttendance();
       renderMonthlyRecap();
+      if (getConfiguredGasUrl() && navigator.onLine) {
+        clearTimeout(silentPushTimer);
+        pushToCloud(false);
+      }
     }
 
     function saveHolidayNote() {
@@ -2454,6 +2469,10 @@
       renderMonthlyRecap();
       renderHome();
       showToast(`Data presensi tanggal ${d} berhasil dihapus!`);
+      if (getConfiguredGasUrl() && navigator.onLine) {
+        clearTimeout(silentPushTimer);
+        pushToCloud(false);
+      }
     }
 
     function generateWaAttendanceText(dateStr) {
@@ -3886,10 +3905,22 @@
       if (lockSub && state && state.settings && state.settings.className) {
         lockSub.textContent = `by EEB • Administrasi Guru ${state.settings.className}`;
       }
-      document.getElementById('loginPin').focus();
       document.getElementById('loginPin').addEventListener('keydown', e => {
         if (e.key === 'Enter') handleUnlock();
       });
+
+      if (localStorage.getItem(SESSION_UNLOCKED_KEY) === '1') {
+        completeLogin(false);
+        if (getConfiguredGasUrl() && navigator.onLine) {
+          if ((state.settings.pendingSync || 0) > 0) {
+            pushToCloud(false);
+          } else {
+            pullFromCloud(false);
+          }
+        }
+      } else {
+        document.getElementById('loginPin').focus();
+      }
 
       document.addEventListener('visibilitychange', () => {
         if (!isAppUnlocked || !navigator.onLine) return;
