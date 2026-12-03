@@ -728,25 +728,9 @@
       <h1 class="lock-title">Ruang Administrasi</h1>
       <p class="lock-sub">by EEB &bull; Administrasi Guru Kelas 6 SD</p>
 
-      <div class="form-group" style="text-align:left;">
-        <label for="loginPin">Masukkan PIN Keamanan</label>
-        <input type="password" id="loginPin" inputmode="numeric" placeholder="••••••" autocomplete="current-password" />
-      </div>
-
-      <div id="firstSetupBox" style="display:none; text-align:left; margin-bottom:12px;">
-        <label for="loginGasUrl">URL Web App Google Apps Script (Opsional)</label>
-        <input type="url" id="loginGasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-        <div style="font-size:0.73rem; color:var(--text-muted); margin-top:4px;">
-          Kosongkan jika ingin masuk mode offline lokal terlebih dahulu (PIN bawaan: <b>123456</b>).
-        </div>
-      </div>
-
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; font-size:0.8rem;">
-        <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
-          <input type="checkbox" id="rememberDevice" checked style="width:auto;" />
-          Ingat perangkat ini
-        </label>
-        <a href="#" onclick="toggleFirstSetup(event)" style="color:var(--primary); text-decoration:none; font-weight:600;">Atur URL Cloud</a>
+      <div class="form-group" style="text-align:left; margin-bottom:16px;">
+        <label for="loginPin">Masukkan Password / PIN Keamanan</label>
+        <input type="password" id="loginPin" placeholder="Masukkan password..." autocomplete="current-password" />
       </div>
 
       <button class="btn btn-primary btn-block" id="btnUnlock" onclick="handleUnlock()">Buka Aplikasi</button>
@@ -808,9 +792,12 @@
             <option value="Ganjil">Sem. Ganjil</option>
             <option value="Genap">Sem. Genap</option>
           </select>
-          <button class="sync-pill" onclick="switchTab('pengaturan')" title="Status Sinkronisasi Google Sheets">
-            <span class="dot dot-amber" id="syncDot"></span>
-            <span id="syncText">Lokal</span>
+          <div class="sync-pill" id="syncStatusBadge" style="cursor:default;" title="Sinkronisasi otomatis aktif saat terhubung internet">
+            <span class="dot dot-green" id="syncDot"></span>
+            <span id="syncText">Tersinkron</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="offlineSyncBtn" onclick="manualSyncNow()" style="display:none; padding:5px 11px; font-size:0.75rem; border-radius:999px;">
+            Sinkronkan
           </button>
         </div>
       </header>
@@ -1122,35 +1109,43 @@
 
         <!-- ================= TAB 5: PENGATURAN ================= -->
         <section id="tab-pengaturan" class="tab-view">
-          <!-- KONEKSI CLOUD & SINKRONISASI -->
+          <!-- KEAMANAN PASSWORD & SINKRONISASI OTOMATIS -->
           <div class="card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Koneksi Google Sheets & Sinkronisasi</h3>
-                <p class="card-desc" id="lastSyncInfo">Status: Belum terhubung ke Google Sheets.</p>
+                <h3 class="card-title">Password Aplikasi & Sinkronisasi Cloud</h3>
+                <p class="card-desc" id="lastSyncInfo">Sinkronisasi otomatis aktif (HP &amp; Laptop).</p>
               </div>
             </div>
             <div class="form-group">
-              <label for="setGasUrl">URL Web App Google Apps Script</label>
-              <input type="url" id="setGasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-            </div>
-            <div class="form-group">
-              <label for="setPin">PIN Keamanan Aplikasi (Harus sama dengan APP_PIN di Code.gs)</label>
-              <input type="text" id="setPin" placeholder="123456" />
+              <label for="setPin">Password Masuk Aplikasi (Otomatis sinkron ke HP &amp; Laptop)</label>
+              <input type="text" id="setPin" placeholder="Masukkan password baru (minimal 4 karakter)" />
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
+                Password bawaan awal adalah <b>123456</b>. Jika diubah di sini, perangkat lain otomatis menggunakan password baru saat login berikutnya.
+              </div>
             </div>
             <div class="btn-row">
-              <button class="btn btn-primary btn-sm" onclick="saveCloudConfigAndTest()">Simpan & Tes Koneksi</button>
-              <button class="btn btn-soft btn-sm" onclick="pushToCloud(true)">Kirim Data ke Cloud</button>
-              <button class="btn btn-outline btn-sm" onclick="pullFromCloud()">Tarik Data dari Cloud</button>
-            </div>
-            <div class="btn-row" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-              <button class="btn btn-outline btn-sm" onclick="exportBackupJson()">Unduh Backup JSON</button>
-              <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
-                Pulihkan JSON
-                <input type="file" accept=".json" onchange="importBackupJson(event)" style="display:none;" />
-              </label>
+              <button class="btn btn-primary btn-sm" onclick="changeAppPassword()">Simpan Password Baru</button>
+              <button class="btn btn-soft btn-sm" id="settingsOfflineSyncBtn" onclick="manualSyncNow()" style="display:none;">Sinkronkan Sekarang</button>
               <button class="btn btn-danger-soft btn-sm" onclick="lockAppNow()">Kunci Layar</button>
             </div>
+            <details style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+              <summary style="font-size:0.8rem; font-weight:600; color:var(--text-muted); cursor:pointer;">Pengaturan Lanjutan &amp; Cadangan Lokal</summary>
+              <div style="margin-top:10px;">
+                <div class="form-group">
+                  <label for="setGasUrl">URL Web App Google Apps Script (Sudah Tertanam)</label>
+                  <input type="url" id="setGasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-outline btn-sm" onclick="saveCloudUrlOverride()">Perbarui URL Server</button>
+                  <button class="btn btn-outline btn-sm" onclick="exportBackupJson()">Unduh Backup JSON</button>
+                  <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                    Pulihkan JSON
+                    <input type="file" accept=".json" onchange="importBackupJson(event)" style="display:none;" />
+                  </label>
+                </div>
+              </div>
+            </details>
           </div>
 
           <!-- IDENTITAS SEKOLAH & POLA HARI -->
@@ -1287,10 +1282,14 @@
 
   <script>
     // =========================================================================
+    // KONFIGURASI URL GOOGLE APPS SCRIPT (SUDAH TERTANAM OTOMATIS)
+    // =========================================================================
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzsBr5YypX_Ul3NQBojaOn2BVcePaYvTQb7tU7_cUGGU6oX2fUIM5c3DwILPpd48WMf/exec";
+
+    // =========================================================================
     // STORAGE KEYS & DEFAULT STATE
     // =========================================================================
     const STORAGE_KEY = 'ra_eeb_data_v1';
-    const AUTH_KEY = 'ra_eeb_auth_v1';
 
     const DEFAULT_SUBJECTS = [
       'Bahasa Indonesia',
@@ -1315,7 +1314,7 @@
         principalNip: 'NIP. -',
         kktp: 75,
         weights: { slm: 50, sts: 25, sas: 25, form: 0 },
-        gasUrl: '',
+        gasUrl: DEFAULT_GAS_URL.startsWith('http') ? DEFAULT_GAS_URL : '',
         pin: '123456',
         lastSync: '',
         pendingSync: 0
@@ -1336,18 +1335,34 @@
     let state = loadState();
     let tempDailyAttendance = {};
 
+    function getConfiguredGasUrl() {
+      if (DEFAULT_GAS_URL && DEFAULT_GAS_URL.startsWith('http')) {
+        return DEFAULT_GAS_URL.trim();
+      }
+      return (state && state.settings && state.settings.gasUrl) ? state.settings.gasUrl.trim() : '';
+    }
+
     function loadState() {
+      const hardcodedUrl = DEFAULT_GAS_URL && DEFAULT_GAS_URL.startsWith('http') ? DEFAULT_GAS_URL.trim() : '';
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        if (!raw) {
+          const fresh = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          if (hardcodedUrl) fresh.settings.gasUrl = hardcodedUrl;
+          return fresh;
+        }
         const parsed = JSON.parse(raw);
-        return {
+        const merged = {
           ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
           ...parsed,
           settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
         };
+        if (hardcodedUrl) merged.settings.gasUrl = hardcodedUrl;
+        return merged;
       } catch (e) {
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const fresh = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        if (hardcodedUrl) fresh.settings.gasUrl = hardcodedUrl;
+        return fresh;
       }
     }
 
@@ -1421,88 +1436,82 @@
     }
 
     // =========================================================================
-    // AUTH / PIN SECURITY
+    // AUTH / PIN SECURITY & AUTO-SYNC ON OPEN
     // =========================================================================
-    function toggleFirstSetup(e) {
-      e.preventDefault();
-      const box = document.getElementById('firstSetupBox');
-      box.style.display = box.style.display === 'none' ? 'block' : 'none';
-      document.getElementById('loginGasUrl').value = state.settings.gasUrl || '';
-    }
+    let isAppUnlocked = false;
 
     async function handleUnlock() {
       const pin = document.getElementById('loginPin').value.trim();
-      const inputUrl = document.getElementById('loginGasUrl').value.trim();
       const errEl = document.getElementById('loginError');
       const btn = document.getElementById('btnUnlock');
 
       if (!pin) {
-        errEl.textContent = 'Silakan masukkan PIN terlebih dahulu.';
+        errEl.textContent = 'Silakan masukkan password terlebih dahulu.';
         return;
-      }
-
-      if (inputUrl) {
-        state.settings.gasUrl = inputUrl;
       }
 
       errEl.textContent = '';
       btn.disabled = true;
-      btn.textContent = 'Memeriksa...';
+      btn.textContent = 'Memeriksa & menyinkronkan...';
 
-      const activeUrl = state.settings.gasUrl;
+      const activeUrl = getConfiguredGasUrl();
+      if (activeUrl) state.settings.gasUrl = activeUrl;
 
       if (activeUrl && navigator.onLine) {
         try {
+          // Langsung verifikasi PIN sekaligus tarik data terbaru dari Google Sheets
           const res = await fetch(activeUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'ping', pin })
+            body: JSON.stringify({ action: 'pull', pin })
           });
           const json = await res.json();
           if (json.status === 'ok') {
             state.settings.pin = pin;
-            saveState(false);
-            completeLogin(pin);
+            if (json.data) {
+              applyCloudData(json.data, activeUrl, pin);
+            } else {
+              saveState(false);
+            }
+            completeLogin(true);
             btn.disabled = false;
             btn.textContent = 'Buka Aplikasi';
             return;
           } else {
-            errEl.textContent = json.message || 'PIN ditolak oleh server Google Sheets.';
+            errEl.textContent = json.message || 'Password salah atau ditolak server.';
             btn.disabled = false;
             btn.textContent = 'Buka Aplikasi';
             return;
           }
         } catch (err) {
-          // Fallback to local verification if network hiccups
+          // Jika jaringan bermasalah, lanjut ke pengecekan PIN lokal
         }
       }
 
       if (pin === String(state.settings.pin || '123456')) {
-        completeLogin(pin);
+        completeLogin(false);
       } else {
-        errEl.textContent = 'PIN tidak cocok. Periksa kembali PIN Anda.';
+        errEl.textContent = 'Password tidak cocok. Periksa kembali password Anda.';
       }
       btn.disabled = false;
       btn.textContent = 'Buka Aplikasi';
     }
 
-    function completeLogin(pin) {
-      if (document.getElementById('rememberDevice').checked) {
-        localStorage.setItem(AUTH_KEY, JSON.stringify({ unlocked: true, pin }));
-      } else {
-        sessionStorage.setItem(AUTH_KEY, JSON.stringify({ unlocked: true, pin }));
-      }
+    function completeLogin(syncedOnOpen = false) {
+      isAppUnlocked = true;
       document.getElementById('lockScreen').style.display = 'none';
       document.getElementById('appShell').style.display = 'flex';
       if (window.innerWidth < 820) {
         document.getElementById('bottomNav').style.display = 'flex';
       }
       initApp();
+      if (syncedOnOpen) {
+        showToast('Data terbaru berhasil disinkronkan dari Google Sheets!');
+      }
     }
 
     function lockAppNow() {
-      localStorage.removeItem(AUTH_KEY);
-      sessionStorage.removeItem(AUTH_KEY);
+      isAppUnlocked = false;
       location.reload();
     }
 
@@ -1572,45 +1581,100 @@
     }
 
     // =========================================================================
-    // CLOUD SYNC (GOOGLE APPS SCRIPT TWO-WAY)
+    // CLOUD SYNC (OTOMATIS REAL-TIME + TOMBOL DARURAT SAAT OFFLINE)
     // =========================================================================
+    let isSyncInFlight = false;
+    let queuedPushAfterSync = false;
+    let lastSyncedFingerprint = '';
+    let autoPullTimer = null;
+
+    function computeStateFingerprint(obj) {
+      try {
+        const clone = {
+          settings: { ...obj.settings, lastSync: '', pendingSync: 0 },
+          subjects: obj.subjects,
+          students: obj.students,
+          attendance: obj.attendance,
+          holidays: obj.holidays,
+          journals: obj.journals,
+          tasks: obj.tasks,
+          behaviors: obj.behaviors,
+          grades: obj.grades
+        };
+        return JSON.stringify(clone);
+      } catch (e) {
+        return '';
+      }
+    }
+
     function updateSyncIndicator() {
       const dot = document.getElementById('syncDot');
       const txt = document.getElementById('syncText');
+      const badge = document.getElementById('syncStatusBadge');
+      const offlineBtn = document.getElementById('offlineSyncBtn');
+      const settingsOfflineBtn = document.getElementById('settingsOfflineSyncBtn');
       const info = document.getElementById('lastSyncInfo');
-      const hasUrl = Boolean(state.settings.gasUrl);
-      const pending = state.settings.pendingSync || 0;
 
-      if (hasUrl && navigator.onLine && pending === 0) {
-        dot.className = 'dot dot-green';
-        txt.textContent = 'Tersinkron';
+      const hasUrl = Boolean(getConfiguredGasUrl());
+      const pending = state.settings.pendingSync || 0;
+      const isOnline = navigator.onLine;
+
+      if (hasUrl && isOnline && pending === 0) {
+        if (badge) badge.style.display = 'inline-flex';
+        if (dot) dot.className = 'dot dot-green';
+        if (txt) txt.textContent = isSyncInFlight ? 'Menyinkronkan...' : 'Tersinkron';
+        if (offlineBtn) offlineBtn.style.display = 'none';
+        if (settingsOfflineBtn) settingsOfflineBtn.style.display = 'none';
       } else if (hasUrl) {
-        dot.className = 'dot dot-amber';
-        txt.textContent = pending > 0 ? `Offline (${pending})` : 'Offline';
+        // Offline atau ada perubahan lokal tertunda -> tampilkan tombol Sinkronkan
+        if (badge) badge.style.display = 'inline-flex';
+        if (dot) dot.className = 'dot dot-amber';
+        if (txt) txt.textContent = !isOnline ? (pending > 0 ? `Offline (${pending})` : 'Offline') : `Menunggu (${pending})`;
+        if (offlineBtn) {
+          offlineBtn.style.display = 'inline-flex';
+          offlineBtn.textContent = pending > 0 ? `Sinkronkan (${pending})` : 'Sinkronkan';
+        }
+        if (settingsOfflineBtn) {
+          settingsOfflineBtn.style.display = 'inline-flex';
+        }
       } else {
-        dot.className = 'dot dot-amber';
-        txt.textContent = 'Mode Lokal';
+        if (badge) badge.style.display = 'inline-flex';
+        if (dot) dot.className = 'dot dot-amber';
+        if (txt) txt.textContent = 'Mode Lokal';
+        if (offlineBtn) offlineBtn.style.display = 'none';
+        if (settingsOfflineBtn) settingsOfflineBtn.style.display = 'none';
       }
 
       if (info) {
-        info.textContent = state.settings.lastSync
-          ? `Terakhir sinkron: ${state.settings.lastSync} WITA (Antrean lokal: ${pending})`
-          : 'Belum tersinkron ke Google Sheets. Masukkan URL Apps Script di bawah.';
+        if (!hasUrl) {
+          info.textContent = 'Mode lokal aktif. Tempel URL Apps Script pada Pengaturan Lanjutan.';
+        } else if (!isOnline) {
+          info.textContent = `Perangkat sedang offline (${pending} perubahan lokal menunggu koneksi).`;
+        } else {
+          info.textContent = state.settings.lastSync
+            ? `Sinkronisasi otomatis aktif • Terakhir sinkron: ${state.settings.lastSync} WITA`
+            : 'Sinkronisasi otomatis aktif • Terhubung ke Google Sheets';
+        }
       }
     }
 
     async function pushToCloud(manual = false) {
-      const url = state.settings.gasUrl;
-      if (!url) {
-        if (manual) showToast('URL Google Apps Script belum diisi.');
+      const url = getConfiguredGasUrl();
+      if (!url) return;
+      if (!navigator.onLine) {
+        updateSyncIndicator();
+        if (manual) showToast('Tidak ada internet. Data tersimpan di perangkat, tekan Sinkronkan saat online.');
         return;
       }
-      if (!navigator.onLine) {
-        if (manual) showToast('Tidak ada internet. Data aman tersimpan di HP.');
+      if (isSyncInFlight) {
+        queuedPushAfterSync = true;
         return;
       }
 
-      if (manual) showToast('Mengirim data ke Google Sheets...');
+      isSyncInFlight = true;
+      updateSyncIndicator();
+      if (manual) showToast('Menyinkronkan data ke Google Sheets...');
+
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -1630,28 +1694,79 @@
           }).format(new Date());
           state.settings.lastSync = nowStr;
           state.settings.pendingSync = 0;
+          lastSyncedFingerprint = computeStateFingerprint(state);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          updateSyncIndicator();
-          if (manual) showToast('Berhasil tersinkron ke Google Sheets!');
+          if (manual) showToast('Data berhasil disinkronkan!');
         } else if (manual) {
-          showToast('Gagal sinkron: ' + (json.message || 'Error'));
+          showToast('Gagal sinkron: ' + (json.message || 'Periksa password aplikasi'));
         }
       } catch (e) {
-        if (manual) showToast('Gagal terhubung ke server. Cek URL Apps Script.');
+        if (manual) showToast('Koneksi terputus saat sinkronisasi. Coba lagi saat internet stabil.');
+      } finally {
+        isSyncInFlight = false;
+        updateSyncIndicator();
+        if (queuedPushAfterSync) {
+          queuedPushAfterSync = false;
+          pushToCloud(false);
+        }
       }
     }
 
-    async function pullFromCloud() {
-      const url = state.settings.gasUrl;
+    function applyCloudData(d, currentUrl, currentPin) {
+      if (d.settings) {
+        const syncedPin = (d.settings.pin && String(d.settings.pin).trim()) ? String(d.settings.pin).trim() : currentPin;
+        state.settings = { ...state.settings, ...d.settings, gasUrl: currentUrl, pin: syncedPin };
+      }
+      if (Array.isArray(d.subjects) && d.subjects.length) state.subjects = d.subjects;
+      if (Array.isArray(d.students) && d.students.length) state.students = d.students;
+      if (d.attendance) state.attendance = d.attendance;
+      if (d.holidays) state.holidays = d.holidays;
+      if (Array.isArray(d.journals)) state.journals = d.journals;
+      if (Array.isArray(d.tasks)) state.tasks = d.tasks;
+      if (Array.isArray(d.behaviors)) state.behaviors = d.behaviors;
+      if (Array.isArray(d.grades)) state.grades = d.grades;
+
+      const nowStr = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Makassar',
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      }).format(new Date());
+      state.settings.lastSync = nowStr;
+      state.settings.pendingSync = 0;
+      lastSyncedFingerprint = computeStateFingerprint(state);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    async function manualSyncNow() {
+      const url = getConfiguredGasUrl();
       if (!url) {
-        showToast('URL Google Apps Script belum diisi.');
+        switchTab('pengaturan');
+        showToast('URL Google Apps Script belum dipasang.');
         return;
       }
       if (!navigator.onLine) {
-        showToast('Perangkat sedang offline.');
+        updateSyncIndicator();
+        showToast('Perangkat masih offline. Aktifkan internet lalu tekan Sinkronkan.');
         return;
       }
-      showToast('Menarik data terbaru dari Google Sheets...');
+      if ((state.settings.pendingSync || 0) > 0) {
+        await pushToCloud(true);
+      } else {
+        await pullFromCloud(true);
+      }
+    }
+
+    async function pullFromCloud(showNotif = false) {
+      const url = getConfiguredGasUrl();
+      if (!url || !navigator.onLine) {
+        updateSyncIndicator();
+        if (showNotif) showToast('Perangkat sedang offline.');
+        return;
+      }
+      // Jangan timpa data lokal jika sedang mengirim perubahan atau ada antrean lokal belum terkirim
+      if (isSyncInFlight || (state.settings.pendingSync || 0) > 0) return;
+
+      isSyncInFlight = true;
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -1663,35 +1778,60 @@
         });
         const json = await res.json();
         if (json.status === 'ok' && json.data) {
-          const currentUrl = state.settings.gasUrl;
-          const currentPin = state.settings.pin;
-          const d = json.data;
-          if (d.settings) state.settings = { ...state.settings, ...d.settings, gasUrl: currentUrl, pin: currentPin };
-          if (Array.isArray(d.subjects) && d.subjects.length) state.subjects = d.subjects;
-          if (Array.isArray(d.students) && d.students.length) state.students = d.students;
-          if (d.attendance) state.attendance = d.attendance;
-          if (d.holidays) state.holidays = d.holidays;
-          if (Array.isArray(d.journals)) state.journals = d.journals;
-          if (Array.isArray(d.tasks)) state.tasks = d.tasks;
-          if (Array.isArray(d.behaviors)) state.behaviors = d.behaviors;
-          if (Array.isArray(d.grades)) state.grades = d.grades;
+          const incomingState = {
+            ...state,
+            ...json.data,
+            settings: { ...state.settings, ...(json.data.settings || {}) }
+          };
+          const incomingFp = computeStateFingerprint(incomingState);
+          const hasChanged = incomingFp && incomingFp !== lastSyncedFingerprint;
 
-          const nowStr = new Intl.DateTimeFormat('id-ID', {
-            timeZone: 'Asia/Makassar',
-            day: '2-digit', month: 'short', year: 'numeric',
-            hour: '2-digit', minute: '2-digit'
-          }).format(new Date());
-          state.settings.lastSync = nowStr;
-          state.settings.pendingSync = 0;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          initApp();
-          showToast('Data berhasil diperbarui dari Cloud!');
-        } else {
-          showToast('Gagal menarik data: ' + (json.message || 'Data kosong'));
+          applyCloudData(json.data, url, state.settings.pin);
+          if (hasChanged) {
+            refreshActiveViewsSilently();
+          }
+          if (showNotif) showToast('Data berhasil disinkronkan dari Cloud!');
+        } else if (showNotif) {
+          showToast('Gagal sinkron: ' + (json.message || 'Data kosong'));
         }
       } catch (e) {
-        showToast('Gagal terhubung ke Google Sheets.');
+        if (showNotif) showToast('Gagal terhubung ke Google Sheets.');
+      } finally {
+        isSyncInFlight = false;
+        updateSyncIndicator();
       }
+    }
+
+    function refreshActiveViewsSilently() {
+      populateSubjectSelects();
+      renderHome();
+      const activeTab = document.querySelector('.tab-view.active');
+      if (!activeTab) return;
+      const id = activeTab.id;
+      if (id === 'tab-presensi') {
+        renderMonthlyAttendance();
+      } else if (id === 'tab-jurnal') {
+        renderJournalHistory();
+        renderTaskHistory();
+        renderBehaviorHistory();
+      } else if (id === 'tab-nilai') {
+        renderGradeRecap();
+      } else if (id === 'tab-pengaturan') {
+        renderSettings();
+      }
+    }
+
+    function startAutoSyncLoop() {
+      if (autoPullTimer) clearInterval(autoPullTimer);
+      autoPullTimer = setInterval(() => {
+        if (isAppUnlocked && navigator.onLine && document.visibilityState === 'visible') {
+          if ((state.settings.pendingSync || 0) > 0) {
+            pushToCloud(false);
+          } else {
+            pullFromCloud(false);
+          }
+        }
+      }, 12000);
     }
 
     // =========================================================================
@@ -2571,39 +2711,58 @@
       renderSettingsSubjects();
     }
 
-    async function saveCloudConfigAndTest() {
-      const url = document.getElementById('setGasUrl').value.trim();
-      const pin = document.getElementById('setPin').value.trim();
-      if (!pin) {
-        showToast('PIN keamanan tidak boleh kosong.');
+    async function changeAppPassword() {
+      const newPin = document.getElementById('setPin').value.trim();
+      if (!newPin || newPin.length < 4) {
+        showToast('Password baru minimal 4 karakter.');
         return;
       }
-      state.settings.gasUrl = url;
-      state.settings.pin = pin;
-      saveState(false);
+      const oldPin = String(state.settings.pin || '123456').trim();
+      const url = getConfiguredGasUrl();
 
-      if (!url) {
-        showToast('Pengaturan PIN lokal disimpan.');
+      if (!url || !navigator.onLine) {
+        state.settings.pin = newPin;
+        saveState(true);
+        showToast('Password disimpan secara lokal (akan tersinkron saat online).');
         return;
       }
 
-      showToast('Menguji koneksi ke Google Apps Script...');
+      showToast('Menyimpan & menyinkronkan password baru...');
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'ping', pin })
+          body: JSON.stringify({
+            action: 'change_pin',
+            pin: oldPin,
+            newPin: newPin
+          })
         });
         const json = await res.json();
         if (json.status === 'ok') {
-          showToast('Berhasil terhubung! Menyinkronkan data...');
-          await pushToCloud(true);
+          state.settings.pin = newPin;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          await pushToCloud(false);
+          showToast('Password baru berhasil disimpan & berlaku di HP maupun Laptop!');
         } else {
-          showToast('Gagal: ' + (json.message || 'PIN tidak cocok dengan Code.gs'));
+          showToast('Gagal mengubah password: ' + (json.message || 'Password lama tidak cocok'));
         }
       } catch (e) {
-        showToast('Koneksi gagal. Pastikan URL deployment benar & akses "Anyone".');
+        showToast('Gagal terhubung ke server. Periksa koneksi internet Anda.');
       }
+    }
+
+    async function saveCloudUrlOverride() {
+      const url = document.getElementById('setGasUrl').value.trim();
+      if (!url) {
+        showToast('URL Web App tidak boleh kosong.');
+        return;
+      }
+      state.settings.gasUrl = url;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSyncIndicator();
+      showToast('URL server diperbarui. Menyinkronkan...');
+      await pushToCloud(true);
     }
 
     function saveSchoolIdentity() {
@@ -2796,16 +2955,22 @@
 
       updateWitaClock();
       setInterval(updateWitaClock, 15000);
+      lastSyncedFingerprint = computeStateFingerprint(state);
       updateSyncIndicator();
       populateSubjectSelects();
       renderHome();
       renderDailyAttendance();
+      startAutoSyncLoop();
     }
 
     window.addEventListener('online', () => {
       updateSyncIndicator();
-      if (state.settings.gasUrl && (state.settings.pendingSync || 0) > 0) {
-        pushToCloud(false);
+      if (getConfiguredGasUrl()) {
+        if ((state.settings.pendingSync || 0) > 0) {
+          pushToCloud(true);
+        } else {
+          pullFromCloud(false);
+        }
       }
     });
     window.addEventListener('offline', updateSyncIndicator);
@@ -2815,24 +2980,19 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
 
-      const savedAuth = localStorage.getItem(AUTH_KEY) || sessionStorage.getItem(AUTH_KEY);
-      if (savedAuth) {
-        try {
-          const parsed = JSON.parse(savedAuth);
-          if (parsed && parsed.unlocked) {
-            document.getElementById('lockScreen').style.display = 'none';
-            document.getElementById('appShell').style.display = 'flex';
-            if (window.innerWidth < 820) {
-              document.getElementById('bottomNav').style.display = 'flex';
-            }
-            initApp();
-            return;
-          }
-        } catch (e) {}
-      }
-
+      document.getElementById('loginPin').focus();
       document.getElementById('loginPin').addEventListener('keydown', e => {
         if (e.key === 'Enter') handleUnlock();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isAppUnlocked && navigator.onLine) {
+          if ((state.settings.pendingSync || 0) > 0) {
+            pushToCloud(false);
+          } else {
+            pullFromCloud(false);
+          }
+        }
       });
     });
   </script>
