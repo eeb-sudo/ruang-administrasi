@@ -889,15 +889,7 @@
           </div>
         </div>
 
-        <div style="display:flex; align-items:center; gap:8px;">
-          <div class="sync-pill" id="syncStatusBadge" style="cursor:default;" title="Sinkronisasi otomatis aktif saat terhubung internet">
-            <span class="dot dot-green" id="syncDot"></span>
-            <span id="syncText">Tersinkron</span>
-          </div>
-          <button class="btn btn-primary btn-sm" id="offlineSyncBtn" onclick="manualSyncNow()" style="display:none; padding:5px 11px; font-size:0.75rem; border-radius:999px;">
-            Sinkronkan
-          </button>
-        </div>
+
       </header>
 
       <main class="content">
@@ -986,7 +978,13 @@
                 </div>
               </div>
 
-              <div id="holidayBanner" style="display:none; background:var(--warn-bg); color:var(--warn); padding:10px 12px; border-radius:10px; font-size:0.84rem; font-weight:600; margin-bottom:12px;"></div>
+              <div id="holidayBanner" style="display:none; background:var(--warn-bg); color:var(--warn); padding:10px 12px; border-radius:10px; font-size:0.84rem; font-weight:600; margin-bottom:12px;">
+                <div id="holidayBannerText" style="margin-bottom:8px;"></div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <input type="text" id="holidayNoteInput" placeholder="Keterangan libur (mis. Libur Nasional / Rapat Guru)" style="flex:1; min-width:180px; padding:6px 10px; font-size:0.82rem; background:#fff;" />
+                  <button type="button" class="btn btn-primary btn-sm" onclick="saveHolidayNote()">Simpan Ket.</button>
+                </div>
+              </div>
 
               <div class="btn-row" style="margin-bottom:12px;">
                 <button class="btn btn-outline btn-sm" onclick="markAllPresent()">Set Semua Hadir (H)</button>
@@ -1244,7 +1242,7 @@
             </div>
             <div class="btn-row">
               <button class="btn btn-primary btn-sm" onclick="changeAppPassword()">Simpan Password Baru</button>
-              <button class="btn btn-soft btn-sm" id="settingsOfflineSyncBtn" onclick="manualSyncNow()" style="display:none;">Sinkronkan Sekarang</button>
+              <button class="btn btn-soft btn-sm" id="settingsOfflineSyncBtn" onclick="manualSyncNow()">Sinkronkan Sekarang</button>
               <button class="btn btn-danger-soft btn-sm" onclick="lockAppNow()">Kunci Layar</button>
             </div>
             <details style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
@@ -1520,6 +1518,27 @@
     }
 
     const DELETED_ATT_KEY = 'ra_eeb_deleted_att_v1';
+    const DELETED_HOL_KEY = 'ra_eeb_deleted_hol_v1';
+
+    function getDeletedHolidayDates() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELETED_HOL_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markHolidayDateDeleted(dateStr) {
+      const list = new Set(getDeletedHolidayDates());
+      list.add(dateStr);
+      localStorage.setItem(DELETED_HOL_KEY, JSON.stringify([...list]));
+    }
+
+    function unmarkHolidayDateDeleted(dateStr) {
+      const list = getDeletedHolidayDates().filter(x => x !== dateStr);
+      localStorage.setItem(DELETED_HOL_KEY, JSON.stringify(list));
+    }
 
     function getDeletedAttendanceDates() {
       try {
@@ -1654,14 +1673,25 @@
       }
     }
 
+    let silentPushTimer = null;
+
+    function scheduleSilentPush() {
+      clearTimeout(silentPushTimer);
+      silentPushTimer = setTimeout(() => {
+        if (getConfiguredGasUrl() && navigator.onLine && (state.settings.pendingSync || 0) > 0) {
+          pushToCloud(false);
+        }
+      }, 2500);
+    }
+
     function saveState(markPending = true) {
       if (markPending) {
         state.settings.pendingSync = (state.settings.pendingSync || 0) + 1;
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       updateSyncIndicator();
-      if (markPending && state.settings.gasUrl && navigator.onLine) {
-        pushToCloud(false);
+      if (markPending && getConfiguredGasUrl() && navigator.onLine) {
+        scheduleSilentPush();
       }
     }
 
@@ -1763,7 +1793,7 @@
               state.settings.pin = pin;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               completeLogin(false);
-              await pushToCloud(true);
+              await pushToCloud(false);
               btn.disabled = false;
               btn.innerHTML = 'Buka Aplikasi';
               return;
@@ -1789,7 +1819,7 @@
               // Sheet masih kosong sementara perangkat sudah punya daftar murid -> unggah data perangkat ke Sheet
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               completeLogin(false);
-              await pushToCloud(true);
+              await pushToCloud(false);
             } else if (json.data) {
               applyCloudData(json.data, activeUrl, pin);
               completeLogin(true);
@@ -1931,10 +1961,6 @@
     }
 
     function updateSyncIndicator() {
-      const dot = document.getElementById('syncDot');
-      const txt = document.getElementById('syncText');
-      const badge = document.getElementById('syncStatusBadge');
-      const offlineBtn = document.getElementById('offlineSyncBtn');
       const settingsOfflineBtn = document.getElementById('settingsOfflineSyncBtn');
       const info = document.getElementById('lastSyncInfo');
 
@@ -1942,41 +1968,22 @@
       const pending = state.settings.pendingSync || 0;
       const isOnline = navigator.onLine;
 
-      if (hasUrl && isOnline && pending === 0) {
-        if (badge) badge.style.display = 'inline-flex';
-        if (dot) dot.className = 'dot dot-green';
-        if (txt) txt.textContent = isSyncInFlight ? 'Menyinkronkan...' : 'Tersinkron';
-        if (offlineBtn) offlineBtn.style.display = 'none';
-        if (settingsOfflineBtn) settingsOfflineBtn.style.display = 'none';
-      } else if (hasUrl) {
-        // Offline atau ada perubahan lokal tertunda -> tampilkan tombol Sinkronkan
-        if (badge) badge.style.display = 'inline-flex';
-        if (dot) dot.className = 'dot dot-amber';
-        if (txt) txt.textContent = !isOnline ? (pending > 0 ? `Offline (${pending})` : 'Offline') : `Menunggu (${pending})`;
-        if (offlineBtn) {
-          offlineBtn.style.display = 'inline-flex';
-          offlineBtn.textContent = pending > 0 ? `Sinkronkan (${pending})` : 'Sinkronkan';
-        }
-        if (settingsOfflineBtn) {
-          settingsOfflineBtn.style.display = 'inline-flex';
-        }
-      } else {
-        if (badge) badge.style.display = 'inline-flex';
-        if (dot) dot.className = 'dot dot-amber';
-        if (txt) txt.textContent = 'Mode Lokal';
-        if (offlineBtn) offlineBtn.style.display = 'none';
-        if (settingsOfflineBtn) settingsOfflineBtn.style.display = 'none';
+      if (settingsOfflineBtn) {
+        settingsOfflineBtn.style.display = hasUrl ? 'inline-flex' : 'none';
+        settingsOfflineBtn.textContent = pending > 0 ? `Sinkronkan Sekarang (${pending})` : 'Sinkronkan Sekarang';
       }
 
       if (info) {
         if (!hasUrl) {
           info.textContent = 'Mode lokal aktif. Tempel URL Apps Script pada Pengaturan Lanjutan.';
         } else if (!isOnline) {
-          info.textContent = `Perangkat sedang offline (${pending} perubahan lokal menunggu koneksi).`;
+          info.textContent = `Perangkat sedang offline (${pending} perubahan lokal tersimpan aman di browser).`;
+        } else if (pending > 0) {
+          info.textContent = `${pending} perubahan menunggu sinkronisasi ke Google Sheets.`;
         } else {
           info.textContent = state.settings.lastSync
-            ? `Sinkronisasi otomatis aktif • Terakhir sinkron: ${state.settings.lastSync} WITA`
-            : 'Sinkronisasi otomatis aktif • Terhubung ke Google Sheets';
+            ? `Sinkronisasi senyap aktif • Terakhir sinkron: ${state.settings.lastSync} WITA`
+            : 'Sinkronisasi senyap aktif • Terhubung ke Google Sheets';
         }
       }
     }
@@ -1986,7 +1993,7 @@
       if (!url) return;
       if (!navigator.onLine) {
         updateSyncIndicator();
-        if (manual) showToast('Tidak ada internet. Data tersimpan di perangkat, tekan Sinkronkan saat online.');
+        if (manual) showToast('Tidak ada internet. Data aman di perangkat, tekan Sinkronkan saat online.');
         return;
       }
       if (isSyncInFlight) {
@@ -2018,14 +2025,15 @@
           state.settings.lastSync = nowStr;
           state.settings.pendingSync = 0;
           localStorage.removeItem(DELETED_ATT_KEY);
+          localStorage.removeItem(DELETED_HOL_KEY);
           lastSyncedFingerprint = computeStateFingerprint(state);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (manual) showToast('Data berhasil disinkronkan ke Google Sheets!');
-        } else {
+        } else if (manual) {
           showToast('Gagal sinkron ke Sheet: ' + (json.message || 'Periksa versi deploy Apps Script / password'));
         }
       } catch (e) {
-        showToast('Sinkronisasi tertunda (periksa koneksi / deploy Apps Script). Data aman di perangkat.');
+        if (manual) showToast('Sinkronisasi tertunda (periksa koneksi). Data aman di perangkat.');
       } finally {
         isSyncInFlight = false;
         updateSyncIndicator();
@@ -2061,8 +2069,20 @@
         }
         state.attendance = mergedAtt;
       }
+      let preservedLocalHolidays = false;
       if (d.holidays && typeof d.holidays === 'object') {
-        state.holidays = normalizeHolidaysMap(d.holidays);
+        const normHol = normalizeHolidaysMap(d.holidays);
+        const delHolSet = new Set(getDeletedHolidayDates());
+        delHolSet.forEach(delDate => { delete normHol[delDate]; });
+
+        const localHol = normalizeHolidaysMap(state.holidays || {});
+        const mergedHol = { ...localHol, ...normHol };
+        delHolSet.forEach(delDate => { delete mergedHol[delDate]; });
+
+        if (Object.keys(mergedHol).length > Object.keys(normHol).length) {
+          preservedLocalHolidays = true;
+        }
+        state.holidays = mergedHol;
       }
       if (Array.isArray(d.journals)) {
         if (d.journals.length > 0 || (state.journals || []).length === 0) {
@@ -2095,7 +2115,7 @@
         hour: '2-digit', minute: '2-digit'
       }).format(new Date());
       state.settings.lastSync = nowStr;
-      state.settings.pendingSync = (preservedLocalTasks || preservedLocalAttendance) ? 1 : 0;
+      state.settings.pendingSync = (preservedLocalTasks || preservedLocalAttendance || preservedLocalHolidays) ? 1 : 0;
       lastSyncedFingerprint = computeStateFingerprint(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
@@ -2188,15 +2208,7 @@
 
     function startAutoSyncLoop() {
       if (autoPullTimer) clearInterval(autoPullTimer);
-      autoPullTimer = setInterval(() => {
-        if (isAppUnlocked && navigator.onLine && document.visibilityState === 'visible') {
-          if ((state.settings.pendingSync || 0) > 0) {
-            pushToCloud(false);
-          } else {
-            pullFromCloud(false);
-          }
-        }
-      }, 12000);
+      autoPullTimer = null;
     }
 
     // =========================================================================
@@ -2300,19 +2312,25 @@
     function renderDailyAttendance() {
       const dateInput = document.getElementById('attDate');
       if (!dateInput.value) dateInput.value = getWitaDateStr();
-      const d = dateInput.value;
+      const d = normalizeDateKey(dateInput.value);
+      if (d && dateInput.value !== d) dateInput.value = d;
 
-      const isHol = Boolean(state.holidays[d]);
+      const isHol = Boolean(state.holidays && state.holidays[d]);
       const holBanner = document.getElementById('holidayBanner');
+      const holText = document.getElementById('holidayBannerText');
+      const holInput = document.getElementById('holidayNoteInput');
       const btnHol = document.getElementById('btnToggleHoliday');
 
       if (isHol) {
         holBanner.style.display = 'block';
-        holBanner.textContent = `Tanggal ini ditandai sebagai Hari Libur (${state.holidays[d]}).`;
+        if (holText) holText.textContent = `Tanggal ini ditandai sebagai Hari Libur (${state.holidays[d]}).`;
+        if (holInput) holInput.value = state.holidays[d];
         btnHol.textContent = 'Batalkan Libur';
+        btnHol.className = 'btn btn-danger-soft btn-block';
       } else {
         holBanner.style.display = 'none';
         btnHol.textContent = 'Tandai Libur';
+        btnHol.className = 'btn btn-outline btn-block';
       }
 
       const hasSaved = Boolean(state.attendance[d]);
@@ -2373,20 +2391,36 @@
     }
 
     function toggleHolidayDate() {
-      const d = document.getElementById('attDate').value;
+      const d = normalizeDateKey(document.getElementById('attDate').value);
       if (!d) return;
+      if (!state.holidays || typeof state.holidays !== 'object') {
+        state.holidays = {};
+      }
       if (state.holidays[d]) {
+        markHolidayDateDeleted(d);
         delete state.holidays[d];
         showToast('Status hari libur dibatalkan.');
       } else {
-        const note = prompt('Keterangan hari libur:', 'Libur Nasional / Cuti Bersama');
-        if (note === null) return;
-        state.holidays[d] = note.trim() || 'Hari Libur';
+        unmarkHolidayDateDeleted(d);
+        state.holidays[d] = 'Hari Libur / Tanggal Merah';
         showToast('Tanggal ditandai sebagai hari libur.');
       }
       saveState(true);
       renderDailyAttendance();
       renderMonthlyRecap();
+    }
+
+    function saveHolidayNote() {
+      const d = normalizeDateKey(document.getElementById('attDate').value);
+      if (!d || !state.holidays || !state.holidays[d]) return;
+      const inp = document.getElementById('holidayNoteInput');
+      const note = inp ? inp.value.trim() : '';
+      state.holidays[d] = note || 'Hari Libur / Tanggal Merah';
+      unmarkHolidayDateDeleted(d);
+      saveState(true);
+      renderDailyAttendance();
+      renderMonthlyRecap();
+      showToast('Keterangan hari libur disimpan!');
     }
 
     function saveDailyAttendance() {
@@ -3335,7 +3369,7 @@
       renderSettings();
       refreshActiveViewsSilently();
       if (getConfiguredGasUrl() && navigator.onLine) {
-        await pushToCloud(true);
+        await pushToCloud(false);
       }
       showToast(`Arsip lama diunduh & ruang ${targetClass} siap diisi murid baru!`);
     }
@@ -3835,7 +3869,7 @@
       updateSyncIndicator();
       if (getConfiguredGasUrl()) {
         if ((state.settings.pendingSync || 0) > 0) {
-          pushToCloud(true);
+          pushToCloud(false);
         } else {
           pullFromCloud(false);
         }
@@ -3858,11 +3892,15 @@
       });
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && isAppUnlocked && navigator.onLine) {
+        if (!isAppUnlocked || !navigator.onLine) return;
+        if (document.visibilityState === 'hidden') {
+          if ((state.settings.pendingSync || 0) > 0) {
+            clearTimeout(silentPushTimer);
+            pushToCloud(false);
+          }
+        } else if (document.visibilityState === 'visible') {
           if ((state.settings.pendingSync || 0) > 0) {
             pushToCloud(false);
-          } else {
-            pullFromCloud(false);
           }
         }
       });
