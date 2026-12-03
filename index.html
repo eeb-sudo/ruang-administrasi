@@ -2046,7 +2046,6 @@
     }
 
     function applyCloudData(d, currentUrl, currentPin) {
-      let preservedLocalTasks = false;
       if (d.settings) {
         const syncedPin = (d.settings.pin && String(d.settings.pin).trim()) ? String(d.settings.pin).trim() : currentPin;
         localStorage.removeItem('ra_eeb_locked_semester');
@@ -2054,60 +2053,33 @@
       }
       if (Array.isArray(d.subjects) && d.subjects.length) state.subjects = d.subjects;
       if (Array.isArray(d.students) && d.students.length) state.students = d.students;
-      let preservedLocalAttendance = false;
+
+      // Jadikan data Google Sheets sebagai patokan utama agar baris yang dihapus di Sheet tidak muncul lagi
       if (d.attendance && typeof d.attendance === 'object') {
         const normAtt = normalizeAttendanceMap(d.attendance);
         const deletedSet = new Set(getDeletedAttendanceDates());
         deletedSet.forEach(delDate => { delete normAtt[delDate]; });
-
-        const localAtt = normalizeAttendanceMap(state.attendance || {});
-        // Merge local + cloud attendance so cloud pull NEVER deletes earlier local dates
-        const mergedAtt = { ...localAtt, ...normAtt };
-        deletedSet.forEach(delDate => { delete mergedAtt[delDate]; });
-
-        if (Object.keys(mergedAtt).length > Object.keys(normAtt).length) {
-          preservedLocalAttendance = true;
-        }
-        state.attendance = mergedAtt;
+        state.attendance = normAtt;
       }
-      let preservedLocalHolidays = false;
+
       if (d.holidays && typeof d.holidays === 'object') {
         const normHol = normalizeHolidaysMap(d.holidays);
         const delHolSet = new Set(getDeletedHolidayDates());
         delHolSet.forEach(delDate => { delete normHol[delDate]; });
-
-        const localHol = normalizeHolidaysMap(state.holidays || {});
-        const mergedHol = { ...localHol, ...normHol };
-        delHolSet.forEach(delDate => { delete mergedHol[delDate]; });
-
-        if (Object.keys(mergedHol).length > Object.keys(normHol).length) {
-          preservedLocalHolidays = true;
-        }
-        state.holidays = mergedHol;
+        state.holidays = normHol;
       }
+
       if (Array.isArray(d.journals)) {
-        if (d.journals.length > 0 || (state.journals || []).length === 0) {
-          state.journals = d.journals.map(j => ({ ...j, date: normalizeDateKey(j.date) || j.date }));
-        }
+        state.journals = d.journals.map(j => ({ ...j, date: normalizeDateKey(j.date) || j.date }));
       }
       if (Array.isArray(d.tasks)) {
-        if (d.tasks.length > 0) {
-          state.tasks = normalizeTasksList(d.tasks);
-        } else if ((state.tasks || []).length > 0) {
-          // Keep local tasks if Sheet hasn't stored tasks yet so reload never deletes them
-          state.tasks = normalizeTasksList(state.tasks);
-          preservedLocalTasks = true;
-        }
+        state.tasks = normalizeTasksList(d.tasks);
       }
       if (Array.isArray(d.behaviors)) {
-        if (d.behaviors.length > 0 || (state.behaviors || []).length === 0) {
-          state.behaviors = d.behaviors.map(b => ({ ...b, date: normalizeDateKey(b.date) || b.date }));
-        }
+        state.behaviors = d.behaviors.map(b => ({ ...b, date: normalizeDateKey(b.date) || b.date }));
       }
       if (Array.isArray(d.grades)) {
-        if (d.grades.length > 0 || (state.grades || []).length === 0) {
-          state.grades = d.grades;
-        }
+        state.grades = d.grades;
       }
 
       const nowStr = new Intl.DateTimeFormat('id-ID', {
@@ -2116,7 +2088,7 @@
         hour: '2-digit', minute: '2-digit'
       }).format(new Date());
       state.settings.lastSync = nowStr;
-      state.settings.pendingSync = (preservedLocalTasks || preservedLocalAttendance || preservedLocalHolidays) ? 1 : 0;
+      state.settings.pendingSync = 0;
       lastSyncedFingerprint = computeStateFingerprint(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
