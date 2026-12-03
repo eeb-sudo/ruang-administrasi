@@ -1524,7 +1524,7 @@
 
       errEl.textContent = '';
       btn.disabled = true;
-      btn.innerHTML = '<span class="btn-spinner" aria-label="Memuat"></span>';
+      btn.innerHTML = '<svg style="width:20px;height:20px;animation:spin 0.75s linear infinite;display:block;margin:0 auto;" viewBox="0 0 24 24" fill="none" aria-label="Memuat"><circle cx="12" cy="12" r="9" stroke="rgba(255,255,255,0.35)" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 9 9" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path></svg>';
 
       const activeUrl = getConfiguredGasUrl();
       if (activeUrl) state.settings.gasUrl = activeUrl;
@@ -3389,7 +3389,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
       }
 
       document.getElementById('loginPin').focus();
