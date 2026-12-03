@@ -217,6 +217,20 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .btn-spinner {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -1510,7 +1524,7 @@
 
       errEl.textContent = '';
       btn.disabled = true;
-      btn.textContent = 'Memeriksa & menyinkronkan...';
+      btn.innerHTML = '<span class="btn-spinner" aria-label="Memuat"></span>';
 
       const activeUrl = getConfiguredGasUrl();
       if (activeUrl) state.settings.gasUrl = activeUrl;
@@ -1535,12 +1549,12 @@
               completeLogin(false);
               await pushToCloud(true);
               btn.disabled = false;
-              btn.textContent = 'Buka Aplikasi';
+              btn.innerHTML = 'Buka Aplikasi';
               return;
             } else {
               errEl.textContent = pingJson.message || 'Password salah atau ditolak server.';
               btn.disabled = false;
-              btn.textContent = 'Buka Aplikasi';
+              btn.innerHTML = 'Buka Aplikasi';
               return;
             }
           }
@@ -1568,12 +1582,12 @@
               completeLogin(true);
             }
             btn.disabled = false;
-            btn.textContent = 'Buka Aplikasi';
+            btn.innerHTML = 'Buka Aplikasi';
             return;
           } else {
             errEl.textContent = json.message || 'Password salah atau ditolak server.';
             btn.disabled = false;
-            btn.textContent = 'Buka Aplikasi';
+            btn.innerHTML = 'Buka Aplikasi';
             return;
           }
         } catch (err) {
@@ -1587,7 +1601,7 @@
         errEl.textContent = 'Password tidak cocok. Periksa kembali password Anda.';
       }
       btn.disabled = false;
-      btn.textContent = 'Buka Aplikasi';
+      btn.innerHTML = 'Buka Aplikasi';
     }
 
     function completeLogin(syncedOnOpen = false) {
