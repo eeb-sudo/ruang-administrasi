@@ -529,9 +529,10 @@
     }
 
     .matrix-table th, .matrix-table td {
-      padding: 4px 5px;
+      padding: 4px 3px;
       text-align: center;
       font-size: 0.72rem;
+      min-width: 22px;
     }
 
     .matrix-table td.name-col, .matrix-table th.name-col {
@@ -540,7 +541,9 @@
       left: 0;
       background: #fff;
       z-index: 2;
-      min-width: 135px;
+      white-space: nowrap;
+      padding: 4px 8px;
+      min-width: max-content;
     }
 
     .matrix-table th.name-col {
@@ -744,8 +747,32 @@
 
       th, td {
         border: 1px solid #333 !important;
-        padding: 4px 6px !important;
+        padding: 3px 5px !important;
       }
+
+      .matrix-table {
+        width: 100% !important;
+        font-size: 7pt !important;
+        table-layout: auto !important;
+      }
+
+      .matrix-table td.name-col, .matrix-table th.name-col {
+        position: static !important;
+        white-space: nowrap !important;
+        width: 1% !important;
+        padding: 2.5px 5px !important;
+      }
+
+      .matrix-table th, .matrix-table td {
+        min-width: 0 !important;
+        padding: 2px 1.5px !important;
+        font-size: 6.8pt !important;
+      }
+    }
+
+    @page {
+      size: A4 landscape;
+      margin: 8mm 10mm;
     }
   </style>
 </head>
@@ -903,6 +930,7 @@
                   <h3 class="card-title">Presensi Harian Murid</h3>
                   <p class="card-desc">Default otomatis Hadir (H). Ketuk S, I, atau A untuk murid yang berhalangan.</p>
                 </div>
+                <span id="attSavedBadge" class="badge badge-warn">Belum disimpan</span>
               </div>
 
               <div class="grid-2" style="margin-bottom:12px;">
@@ -920,6 +948,7 @@
               <div class="btn-row" style="margin-bottom:12px;">
                 <button class="btn btn-outline btn-sm" onclick="markAllPresent()">Set Semua Hadir (H)</button>
                 <button class="btn btn-soft btn-sm" onclick="copyDailyWaFromPicker()">Salin Laporan WhatsApp</button>
+                <button class="btn btn-danger-soft btn-sm" id="btnDeleteAttendance" onclick="deleteDailyAttendance()" style="display:none;">Hapus Absen Tanggal Ini</button>
               </div>
 
               <div id="dailyAttendanceList"></div>
@@ -1023,7 +1052,25 @@
               <button class="btn btn-primary btn-block" onclick="createTaskChecklist()">Buat Daftar Ceklis</button>
             </div>
 
-            <div id="taskListContainer"></div>
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div>
+                  <h3 class="card-title">Riwayat Ceklis Tugas / PR</h3>
+                  <p class="card-desc" id="taskHistorySummary">Memuat riwayat tugas...</p>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <select id="filterTaskSubject" onchange="renderTasks()" style="width:auto; font-size:0.8rem; padding:6px 10px;">
+                    <option value="">Semua Mapel</option>
+                  </select>
+                  <select id="filterTaskStatus" onchange="renderTasks()" style="width:auto; font-size:0.8rem; padding:6px 10px;">
+                    <option value="ALL">Semua Status</option>
+                    <option value="PENDING">Belum Tuntas Semua</option>
+                    <option value="DONE">Tuntas Semua</option>
+                  </select>
+                </div>
+              </div>
+              <div id="taskListContainer"></div>
+            </div>
           </div>
 
           <!-- SUBTAB JURNAL SIKAP / KONSELING -->
@@ -1429,6 +1476,90 @@
       return (state && state.settings && state.settings.gasUrl) ? state.settings.gasUrl.trim() : '';
     }
 
+    function normalizeDateKey(raw) {
+      if (!raw) return '';
+      const str = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      // Handle ISO strings or Google Sheets Date strings (e.g. "Wed Dec 02 2026 00:00:00 GMT+0800")
+      const dt = new Date(str);
+      if (!isNaN(dt.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Makassar',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(dt);
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        return `${map.year}-${map.month}-${map.day}`;
+      }
+      const m = str.match(/(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : str;
+    }
+
+    function normalizeAttendanceMap(attObj) {
+      const out = {};
+      if (!attObj || typeof attObj !== 'object') return out;
+      Object.keys(attObj).forEach(k => {
+        const nk = normalizeDateKey(k);
+        if (!nk) return;
+        const entry = attObj[k];
+        if (entry && typeof entry === 'object') {
+          out[nk] = {
+            semester: entry.semester || 'Ganjil',
+            records: (entry.records && typeof entry.records === 'object') ? { ...entry.records } : {}
+          };
+        }
+      });
+      return out;
+    }
+
+    function normalizeHolidaysMap(holObj) {
+      const out = {};
+      if (!holObj || typeof holObj !== 'object') return out;
+      Object.keys(holObj).forEach(k => {
+        const nk = normalizeDateKey(k);
+        if (nk) out[nk] = holObj[k];
+      });
+      return out;
+    }
+
+    function normalizeTasksList(tasksArr) {
+      if (!Array.isArray(tasksArr)) return [];
+      return tasksArr.map(t => {
+        let inc = t.incompleteIds;
+        if (typeof inc === 'string') {
+          try {
+            const parsed = JSON.parse(inc);
+            inc = Array.isArray(parsed) ? parsed : inc.split(',').map(x => x.trim()).filter(Boolean);
+          } catch (e) {
+            inc = inc.split(',').map(x => x.trim()).filter(Boolean);
+          }
+        } else if (!Array.isArray(inc)) {
+          inc = [];
+        }
+        return {
+          ...t,
+          date: normalizeDateKey(t.date) || getWitaDateStr(),
+          semester: t.semester || 'Ganjil',
+          incompleteIds: inc
+        };
+      });
+    }
+
+    function normalizeStateData(stObj) {
+      stObj.attendance = normalizeAttendanceMap(stObj.attendance);
+      stObj.holidays = normalizeHolidaysMap(stObj.holidays);
+      stObj.tasks = normalizeTasksList(stObj.tasks);
+      if (Array.isArray(stObj.journals)) {
+        stObj.journals = stObj.journals.map(j => ({ ...j, date: normalizeDateKey(j.date) || j.date }));
+      }
+      if (Array.isArray(stObj.behaviors)) {
+        stObj.behaviors = stObj.behaviors.map(b => ({ ...b, date: normalizeDateKey(b.date) || b.date }));
+      }
+      return stObj;
+    }
+
     function loadState() {
       const hardcodedUrl = DEFAULT_GAS_URL && DEFAULT_GAS_URL.startsWith('http') ? DEFAULT_GAS_URL.trim() : '';
       try {
@@ -1445,7 +1576,7 @@
           settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
         };
         if (hardcodedUrl) merged.settings.gasUrl = hardcodedUrl;
-        return merged;
+        return normalizeStateData(merged);
       } catch (e) {
         const fresh = JSON.parse(JSON.stringify(DEFAULT_STATE));
         if (hardcodedUrl) fresh.settings.gasUrl = hardcodedUrl;
@@ -1835,6 +1966,7 @@
     }
 
     function applyCloudData(d, currentUrl, currentPin) {
+      let preservedLocalTasks = false;
       if (d.settings) {
         const syncedPin = (d.settings.pin && String(d.settings.pin).trim()) ? String(d.settings.pin).trim() : currentPin;
         localStorage.removeItem('ra_eeb_locked_semester');
@@ -1842,12 +1974,40 @@
       }
       if (Array.isArray(d.subjects) && d.subjects.length) state.subjects = d.subjects;
       if (Array.isArray(d.students) && d.students.length) state.students = d.students;
-      if (d.attendance) state.attendance = d.attendance;
-      if (d.holidays) state.holidays = d.holidays;
-      if (Array.isArray(d.journals)) state.journals = d.journals;
-      if (Array.isArray(d.tasks)) state.tasks = d.tasks;
-      if (Array.isArray(d.behaviors)) state.behaviors = d.behaviors;
-      if (Array.isArray(d.grades)) state.grades = d.grades;
+      if (d.attendance && typeof d.attendance === 'object') {
+        const normAtt = normalizeAttendanceMap(d.attendance);
+        // Only overwrite if cloud actually has attendance entries or local is empty
+        if (Object.keys(normAtt).length > 0 || Object.keys(state.attendance || {}).length === 0) {
+          state.attendance = normAtt;
+        }
+      }
+      if (d.holidays && typeof d.holidays === 'object') {
+        state.holidays = normalizeHolidaysMap(d.holidays);
+      }
+      if (Array.isArray(d.journals)) {
+        if (d.journals.length > 0 || (state.journals || []).length === 0) {
+          state.journals = d.journals.map(j => ({ ...j, date: normalizeDateKey(j.date) || j.date }));
+        }
+      }
+      if (Array.isArray(d.tasks)) {
+        if (d.tasks.length > 0) {
+          state.tasks = normalizeTasksList(d.tasks);
+        } else if ((state.tasks || []).length > 0) {
+          // Keep local tasks if Sheet hasn't stored tasks yet so reload never deletes them
+          state.tasks = normalizeTasksList(state.tasks);
+          preservedLocalTasks = true;
+        }
+      }
+      if (Array.isArray(d.behaviors)) {
+        if (d.behaviors.length > 0 || (state.behaviors || []).length === 0) {
+          state.behaviors = d.behaviors.map(b => ({ ...b, date: normalizeDateKey(b.date) || b.date }));
+        }
+      }
+      if (Array.isArray(d.grades)) {
+        if (d.grades.length > 0 || (state.grades || []).length === 0) {
+          state.grades = d.grades;
+        }
+      }
 
       const nowStr = new Intl.DateTimeFormat('id-ID', {
         timeZone: 'Asia/Makassar',
@@ -1855,7 +2015,7 @@
         hour: '2-digit', minute: '2-digit'
       }).format(new Date());
       state.settings.lastSync = nowStr;
-      state.settings.pendingSync = 0;
+      state.settings.pendingSync = preservedLocalTasks ? 1 : 0;
       lastSyncedFingerprint = computeStateFingerprint(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
@@ -1932,12 +2092,14 @@
       if (!activeTab) return;
       const id = activeTab.id;
       if (id === 'tab-presensi') {
-        renderMonthlyAttendance();
+        renderDailyAttendance();
+        renderMonthlyRecap();
       } else if (id === 'tab-jurnal') {
-        renderJournalHistory();
-        renderTaskHistory();
-        renderBehaviorHistory();
+        renderJournals();
+        renderTasks();
+        renderBehaviors();
       } else if (id === 'tab-nilai') {
+        renderSavedGradeBatches();
         renderGradeRecap();
       } else if (id === 'tab-pengaturan') {
         renderSettings();
@@ -2073,6 +2235,17 @@
         btnHol.textContent = 'Tandai Libur';
       }
 
+      const hasSaved = Boolean(state.attendance[d]);
+      const savedBadge = document.getElementById('attSavedBadge');
+      const delBtn = document.getElementById('btnDeleteAttendance');
+      if (savedBadge) {
+        savedBadge.className = hasSaved ? 'badge badge-ok' : 'badge badge-warn';
+        savedBadge.textContent = hasSaved ? 'Sudah Tersimpan' : 'Belum Disimpan';
+      }
+      if (delBtn) {
+        delBtn.style.display = hasSaved ? 'inline-flex' : 'none';
+      }
+
       const saved = state.attendance[d]?.records || {};
       tempDailyAttendance = {};
       state.students.forEach(st => {
@@ -2137,15 +2310,34 @@
     }
 
     function saveDailyAttendance() {
-      const d = document.getElementById('attDate').value;
+      const d = normalizeDateKey(document.getElementById('attDate').value);
       if (!d) return;
       state.attendance[d] = {
         semester: state.settings.activeSemester || 'Ganjil',
         records: { ...tempDailyAttendance }
       };
       saveState(true);
+      renderDailyAttendance();
+      renderMonthlyRecap();
       renderHome();
       showToast(`Presensi tanggal ${d} tersimpan!`);
+    }
+
+    function deleteDailyAttendance() {
+      const d = normalizeDateKey(document.getElementById('attDate').value);
+      if (!d || !state.attendance[d]) {
+        showToast('Tidak ada data presensi tersimpan pada tanggal ini.');
+        return;
+      }
+      if (!confirm(`Hapus data presensi pada tanggal ${formatIndoDate(d)}?\nData kehadiran pada tanggal tersebut akan dikosongkan dari rekap bulanan.`)) {
+        return;
+      }
+      delete state.attendance[d];
+      saveState(true);
+      renderDailyAttendance();
+      renderMonthlyRecap();
+      renderHome();
+      showToast(`Data presensi tanggal ${d} berhasil dihapus!`);
     }
 
     function generateWaAttendanceText(dateStr) {
@@ -2295,7 +2487,7 @@
     // TAB 3: JURNAL MENGAJAR, CEKLIS TUGAS & JURNAL SIKAP
     // =========================================================================
     function populateSubjectSelects() {
-      const ids = ['jSubject', 'tSubject', 'gSubject', 'recapGradeSubject'];
+      const ids = ['jSubject', 'tSubject', 'gSubject'];
       ids.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -2304,13 +2496,28 @@
         if (prev && state.subjects.includes(prev)) el.value = prev;
       });
 
-      const fEl = document.getElementById('filterJournalSubject');
-      if (fEl) {
-        const prev = fEl.value;
-        fEl.innerHTML = '<option value="">Semua Mapel</option>' +
+      const recapSubEl = document.getElementById('recapGradeSubject');
+      if (recapSubEl) {
+        const prev = recapSubEl.value;
+        recapSubEl.innerHTML =
+          '<option value="__ALL__">Semua Mata Pelajaran (Rekap Rapor Lengkap)</option>' +
           state.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
-        fEl.value = prev;
+        if (prev && (prev === '__ALL__' || state.subjects.includes(prev))) {
+          recapSubEl.value = prev;
+        } else {
+          recapSubEl.value = '__ALL__';
+        }
       }
+
+      ['filterJournalSubject', 'filterTaskSubject'].forEach(fid => {
+        const fEl = document.getElementById(fid);
+        if (fEl) {
+          const prev = fEl.value;
+          fEl.innerHTML = '<option value="">Semua Mapel</option>' +
+            state.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+          fEl.value = prev;
+        }
+      });
 
       const bEl = document.getElementById('bStudent');
       if (bEl) {
@@ -2443,22 +2650,44 @@
 
     function renderTasks() {
       const sem = state.settings.activeSemester || 'Ganjil';
-      const list = state.tasks.filter(t => (t.semester || 'Ganjil') === sem);
+      const filterSub = document.getElementById('filterTaskSubject')?.value || '';
+      const filterStatus = document.getElementById('filterTaskStatus')?.value || 'ALL';
+
+      const semTasks = (state.tasks || []).filter(t => (t.semester || 'Ganjil') === sem);
+      const fullDoneTasks = semTasks.filter(t => (t.incompleteIds || []).length === 0).length;
+      const sumEl = document.getElementById('taskHistorySummary');
+      if (sumEl) {
+        sumEl.textContent = `Semester ${sem}: ${semTasks.length} tugas tercatat (${fullDoneTasks} tuntas semua murid).`;
+      }
+
+      const list = semTasks.filter(t => {
+        if (filterSub && t.subject !== filterSub) return false;
+        const belumCount = (t.incompleteIds || []).length;
+        if (filterStatus === 'PENDING' && belumCount === 0) return false;
+        if (filterStatus === 'DONE' && belumCount > 0) return false;
+        return true;
+      });
+
       const box = document.getElementById('taskListContainer');
 
       if (!list.length) {
-        box.innerHTML = '<div class="card"><p style="color:var(--text-muted); margin:0; font-size:0.85rem;">Belum ada ceklis tugas pada semester ini.</p></div>';
+        box.innerHTML = '<p style="color:var(--text-muted); margin:0; font-size:0.85rem;">Tidak ada riwayat ceklis tugas yang sesuai filter pada semester ini.</p>';
         return;
       }
 
       box.innerHTML = list.map(t => {
-        const doneCount = state.students.length - t.incompleteIds.length;
+        const inc = Array.isArray(t.incompleteIds) ? t.incompleteIds : [];
+        const doneCount = Math.max(0, state.students.length - inc.length);
+        const allDone = inc.length === 0;
         return `
-          <div class="card">
-            <div class="card-header">
+          <div style="padding:13px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px; background:var(--bg-page);">
+            <div class="card-header" style="margin-bottom:10px;">
               <div>
-                <span class="badge badge-info">${t.subject}</span>
-                <h4 style="margin:4px 0 2px; font-size:0.95rem;">${t.title}</h4>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="badge badge-info">${t.subject}</span>
+                  <span class="badge ${allDone ? 'badge-ok' : 'badge-warn'}">${allDone ? 'Tuntas Semua' : `Belum: ${inc.length} Murid`}</span>
+                </div>
+                <h4 style="margin:5px 0 2px; font-size:0.95rem;">${t.title}</h4>
                 <div style="font-size:0.76rem; color:var(--text-muted);">${formatIndoDate(t.date)} &bull; Tuntas: <b>${doneCount}/${state.students.length}</b></div>
               </div>
               <div class="btn-row">
@@ -2468,7 +2697,7 @@
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:6px;">
               ${state.students.map(st => {
-                const isBelum = t.incompleteIds.includes(st.id);
+                const isBelum = inc.includes(st.id);
                 return `<button type="button" onclick="toggleStudentTask('${t.id}', '${st.id}')"
                   style="padding:6px 10px; border-radius:8px; font-size:0.78rem; font-weight:600; cursor:pointer; border:1px solid ${isBelum ? '#fca5a5' : '#86efac'}; background:${isBelum ? 'var(--danger-bg)' : 'var(--ok-bg)'}; color:${isBelum ? 'var(--danger)' : 'var(--ok)'};">
                   ${isBelum ? '✕' : '✓'} ${st.name}
@@ -2758,7 +2987,7 @@
 
     function renderGradeRecap() {
       const sem = state.settings.activeSemester || 'Ganjil';
-      const subject = document.getElementById('recapGradeSubject').value;
+      const subject = document.getElementById('recapGradeSubject').value || '__ALL__';
       const kktp = Number(state.settings.kktp || 75);
       const w = state.settings.weights || { slm: 50, sts: 25, sas: 25, form: 0 };
 
@@ -2766,18 +2995,72 @@
         `KKTP: ${kktp} • Bobot Rapor: ${w.slm}% SLM + ${w.sts}% STS + ${w.sas}% SAS` +
         (w.form > 0 ? ` + ${w.form}% Formatif` : '');
 
+      const isAllSubjects = subject === '__ALL__';
+      const reportTitle = isAllSubjects
+        ? 'REKAPITULASI NILAI RAPOR SEMUA MATA PELAJARAN'
+        : `REKAPITULASI NILAI & KETERCAPAIAN KKTP (${subject.toUpperCase()})`;
+
       document.getElementById('printHeaderGrades').innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px;">
           <div style="font-size:13pt; font-weight:bold;">${state.settings.schoolName.toUpperCase()}</div>
-          <div style="font-size:11pt; font-weight:bold;">REKAPITULASI NILAI & KETERCAPAIAN KKTP (${subject.toUpperCase()})</div>
+          <div style="font-size:11pt; font-weight:bold;">${reportTitle}</div>
           <div style="font-size:9.5pt;">${state.settings.className} &bull; Tahun Ajaran ${state.settings.academicYear} (Semester ${sem}) &bull; KKTP: ${kktp}</div>
         </div>
       `;
       document.getElementById('printSignGrades').innerHTML = renderSignatureBlock();
 
+      if (isAllSubjects) {
+        let html = `<table><thead><tr>
+          <th style="width:36px;">No</th>
+          <th style="white-space:nowrap;">Nama Murid</th>
+          ${state.subjects.map(s => `<th style="text-align:center;">${s}</th>`).join('')}
+          <th style="text-align:center;">Jumlah</th>
+          <th style="text-align:center;">Rata-rata</th>
+          <th>Ketuntasan KKTP</th>
+        </tr></thead><tbody>`;
+
+        state.students.forEach((st, idx) => {
+          let totalScore = 0;
+          let countScore = 0;
+          let belowCount = 0;
+
+          const subjCells = state.subjects.map(subj => {
+            const r = computeStudentSubjectReport(st.id, subj, sem);
+            if (!r.hasAny) {
+              return `<td style="text-align:center; color:var(--text-muted);">-</td>`;
+            }
+            totalScore += r.finalScore;
+            countScore++;
+            const isLow = r.finalScore < kktp;
+            if (isLow) belowCount++;
+            return `<td style="text-align:center; font-weight:${isLow ? '700' : '600'}; color:${isLow ? 'var(--danger)' : 'inherit'};">${r.finalScore}</td>`;
+          }).join('');
+
+          const avgAll = countScore > 0 ? Math.round(totalScore / countScore) : '-';
+          const statusHtml = countScore === 0
+            ? '<span style="color:var(--text-muted);">-</span>'
+            : (belowCount === 0
+              ? '<span class="badge badge-ok">Tuntas Semua</span>'
+              : `<span class="badge badge-danger">${belowCount} Mapel Belum</span>`);
+
+          html += `<tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="white-space:nowrap;"><b>${st.name}</b></td>
+            ${subjCells}
+            <td style="text-align:center;"><b>${countScore > 0 ? totalScore : '-'}</b></td>
+            <td style="text-align:center;"><b>${avgAll}</b></td>
+            <td>${statusHtml}</td>
+          </tr>`;
+        });
+
+        html += `</tbody></table>`;
+        document.getElementById('gradeRecapContainer').innerHTML = html;
+        return;
+      }
+
       let html = `<table><thead><tr>
         <th>No</th>
-        <th>Nama Murid</th>
+        <th style="white-space:nowrap;">Nama Murid</th>
         <th>Formatif</th>
         <th>Rata SLM</th>
         <th>STS</th>
@@ -2797,7 +3080,7 @@
 
         html += `<tr>
           <td>${idx + 1}</td>
-          <td><b>${st.name}</b></td>
+          <td style="white-space:nowrap;"><b>${st.name}</b></td>
           <td>${r.avgForm}</td>
           <td>${r.avgSlm}</td>
           <td>${r.avgSts}</td>
