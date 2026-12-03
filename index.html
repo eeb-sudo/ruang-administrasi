@@ -1182,7 +1182,7 @@
               </div>
               <div class="form-group">
                 <label for="setActiveSemester">Semester Aktif Sekarang</label>
-                <select id="setActiveSemester">
+                <select id="setActiveSemester" onchange="onQuickSemesterChange(this.value)">
                   <option value="Ganjil">Semester Ganjil (1)</option>
                   <option value="Genap">Semester Genap (2)</option>
                 </select>
@@ -1808,7 +1808,12 @@
     function applyCloudData(d, currentUrl, currentPin) {
       if (d.settings) {
         const syncedPin = (d.settings.pin && String(d.settings.pin).trim()) ? String(d.settings.pin).trim() : currentPin;
-        state.settings = { ...state.settings, ...d.settings, gasUrl: currentUrl, pin: syncedPin };
+        const lockedSem = localStorage.getItem('ra_eeb_locked_semester');
+        const cloudSem = d.settings.activeSemester;
+        const finalSem = (lockedSem === 'Genap' || lockedSem === 'Ganjil')
+          ? lockedSem
+          : (cloudSem || state.settings.activeSemester || 'Ganjil');
+        state.settings = { ...state.settings, ...d.settings, activeSemester: finalSem, gasUrl: currentUrl, pin: syncedPin };
       }
       if (Array.isArray(d.subjects) && d.subjects.length) state.subjects = d.subjects;
       if (Array.isArray(d.students) && d.students.length) state.students = d.students;
@@ -2859,11 +2864,26 @@
       await pushToCloud(true);
     }
 
-    function saveSchoolIdentity() {
+    async function onQuickSemesterChange(val) {
+      const sem = val === 'Genap' ? 'Genap' : 'Ganjil';
+      state.settings.activeSemester = sem;
+      localStorage.setItem('ra_eeb_locked_semester', sem);
+      saveState(true);
+      refreshActiveViewsSilently();
+      if (getConfiguredGasUrl() && navigator.onLine) {
+        await pushToCloud(true);
+      } else {
+        showToast(`Semester ${sem} disimpan di perangkat.`);
+      }
+    }
+
+    async function saveSchoolIdentity() {
+      const sem = document.getElementById('setActiveSemester').value === 'Genap' ? 'Genap' : 'Ganjil';
       state.settings.schoolName = document.getElementById('setSchoolName').value.trim() || 'SD Inpres Sentral Sari';
       state.settings.className = document.getElementById('setClassName').value.trim() || 'Kelas VI';
       state.settings.academicYear = document.getElementById('setAcademicYear').value.trim() || '2026/2027';
-      state.settings.activeSemester = document.getElementById('setActiveSemester').value || 'Ganjil';
+      state.settings.activeSemester = sem;
+      localStorage.setItem('ra_eeb_locked_semester', sem);
       state.settings.schoolDays = Number(document.getElementById('setSchoolDays').value || 5);
       state.settings.teacherName = document.getElementById('setTeacherName').value.trim();
       state.settings.teacherNip = document.getElementById('setTeacherNip').value.trim();
@@ -2871,7 +2891,11 @@
       state.settings.principalNip = document.getElementById('setPrincipalNip').value.trim();
       saveState(true);
       refreshActiveViewsSilently();
-      showToast(`Identitas & Semester ${state.settings.activeSemester} tersimpan!`);
+      if (getConfiguredGasUrl() && navigator.onLine) {
+        await pushToCloud(true);
+      } else {
+        showToast(`Identitas & Semester ${sem} tersimpan!`);
+      }
     }
 
     // =========================================================================
