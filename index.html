@@ -758,7 +758,7 @@
         <img src="./icon.png" alt="RA by EEB" onerror="this.style.display='none';this.parentElement.innerHTML='<span style=\'color:#fff;font-weight:800;font-size:1.3rem\'>RA</span>'" />
       </div>
       <h1 class="lock-title">Ruang Administrasi</h1>
-      <p class="lock-sub">by EEB &bull; Administrasi Guru Kelas 6 SD</p>
+      <p class="lock-sub" id="lockSubTitle">by EEB &bull; Administrasi Guru Kelas SD</p>
 
       <div class="form-group" style="text-align:left; margin-bottom:16px;">
         <label for="loginPin">Masukkan Password / PIN Keamanan</label>
@@ -780,7 +780,7 @@
         </div>
         <div>
           <div class="brand-title">Ruang Administrasi</div>
-          <div class="brand-sub">by EEB &bull; Kelas 6</div>
+          <div class="brand-sub" id="sidebarClassSub">by EEB &bull; Kelas SD</div>
         </div>
       </div>
 
@@ -815,7 +815,7 @@
           </div>
           <div>
             <div class="brand-title">RA by EEB</div>
-            <div class="brand-sub" id="topSchoolName">Kelas 6 SD</div>
+            <div class="brand-sub" id="topSchoolName">Administrasi Guru Kelas</div>
           </div>
         </div>
 
@@ -835,7 +835,7 @@
         <section id="tab-beranda" class="tab-view active">
           <div class="card" style="background: linear-gradient(135deg, #192e33 0%, #0f766e 100%); color:#fff; border:none;">
             <div style="font-size:0.78rem; opacity:0.85;" id="witaDateDisplay">Memuat waktu WITA...</div>
-            <h2 style="margin:4px 0 6px; font-size:1.25rem;" id="homeGreeting">Selamat Mengajar, Guru Kelas 6!</h2>
+            <h2 style="margin:4px 0 6px; font-size:1.25rem;" id="homeGreeting">Selamat Mengajar, Guru Kelas!</h2>
             <div style="font-size:0.82rem; opacity:0.9;" id="homeMetaInfo">Tahun Ajaran 2026/2027 &bull; Pola 5 Hari Sekolah</div>
             <div class="btn-row" style="margin-top:14px;">
               <button class="btn btn-sm" style="background:#fff; color:#0f766e;" onclick="switchTab('presensi')">+ Absen Hari Ini</button>
@@ -1088,7 +1088,7 @@
                     <option value="SLM">SLM (Sumatif Lingkup Materi)</option>
                     <option value="STS">STS (Sumatif Tengah Semester)</option>
                     <option value="SAS">SAS / ASAT (Sumatif Akhir Semester)</option>
-                    <option value="AkhirJenjang">Sumatif Akhir Jenjang (Kelas 6)</option>
+                    <option value="AkhirJenjang">Sumatif Akhir Jenjang</option>
                   </select>
                 </div>
               </div>
@@ -1185,9 +1185,21 @@
                 <input type="text" id="setSchoolName" placeholder="SD Inpres Sentral Sari" />
               </div>
               <div class="form-group">
-                <label for="setClassName">Kelas</label>
-                <input type="text" id="setClassName" placeholder="Kelas VI (Enam)" />
+                <label for="setClassPreset">Pilih Tingkat Kelas (SD)</label>
+                <select id="setClassPreset" onchange="onClassPresetChange(this.value)">
+                  <option value="Kelas I (Satu)">Kelas 1 — Kelas I (Satu)</option>
+                  <option value="Kelas II (Dua)">Kelas 2 — Kelas II (Dua)</option>
+                  <option value="Kelas III (Tiga)">Kelas 3 — Kelas III (Tiga)</option>
+                  <option value="Kelas IV (Empat)">Kelas 4 — Kelas IV (Empat)</option>
+                  <option value="Kelas V (Lima)">Kelas 5 — Kelas V (Lima)</option>
+                  <option value="Kelas VI (Enam)">Kelas 6 — Kelas VI (Enam)</option>
+                  <option value="CUSTOM">Kustom (Tulis Nama Rombel Sendiri)</option>
+                </select>
               </div>
+            </div>
+            <div class="form-group" id="customClassGroup" style="display:none;">
+              <label for="setClassName">Nama Kelas / Rombel Kustom</label>
+              <input type="text" id="setClassName" placeholder="Contoh: Kelas V-A atau Kelas V (Lima)" />
             </div>
             <div class="grid-2">
               <div class="form-group">
@@ -1229,7 +1241,10 @@
                 <input type="text" id="setPrincipalNip" placeholder="NIP. -" />
               </div>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="saveSchoolIdentity()">Simpan Identitas &amp; Semester</button>
+            <div class="btn-row">
+              <button class="btn btn-primary btn-sm" onclick="saveSchoolIdentity()">Simpan Identitas &amp; Kelas</button>
+              <button class="btn btn-outline btn-sm" onclick="archiveAndResetForNewClass()">Arsipkan &amp; Kosongkan Data untuk Kelas Baru</button>
+            </div>
           </div>
 
           <!-- REKAP & ARSIP DATA PER SEMESTER -->
@@ -1282,7 +1297,7 @@
 
           <!-- MANAJEMEN DAFTAR MURID & BULK PASTE -->
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:4px;">Daftar Murid Kelas 6</h3>
+            <h3 class="card-title" id="settingsStudentCardTitle" style="margin-bottom:4px;">Daftar Murid Kelas</h3>
             <p class="card-desc" style="margin-bottom:12px;">Tempel daftar nama dari Excel/Sheets sekaligus atau tambah satu per satu.</p>
 
             <div class="form-group">
@@ -1948,7 +1963,14 @@
     function renderHome() {
       const today = getWitaDateStr();
       const sem = state.settings.activeSemester || 'Ganjil';
-      document.getElementById('topSchoolName').textContent = `${state.settings.schoolName} • ${state.settings.className}`;
+      const clsName = state.settings.className || 'Kelas VI (Enam)';
+      document.getElementById('topSchoolName').textContent = `${state.settings.schoolName} • ${clsName}`;
+      const sbSub = document.getElementById('sidebarClassSub');
+      if (sbSub) sbSub.textContent = `by EEB • ${clsName}`;
+      const homeGreet = document.getElementById('homeGreeting');
+      if (homeGreet) homeGreet.textContent = `Selamat Mengajar, Guru ${clsName}!`;
+      const stCardTitle = document.getElementById('settingsStudentCardTitle');
+      if (stCardTitle) stCardTitle.textContent = `Daftar Murid ${clsName}`;
       document.getElementById('homeMetaInfo').textContent = `${state.settings.schoolName} • TA ${state.settings.academicYear} • Semester ${sem}`;
 
       const total = state.students.length;
@@ -2762,7 +2784,7 @@
         <th>SAS</th>
         <th>Nilai Rapor</th>
         <th>Ketuntasan</th>
-        <th>Akhir Jenjang (Kls 6)</th>
+        <th>Akhir Jenjang</th>
       </tr></thead><tbody>`;
 
       state.students.forEach((st, idx) => {
@@ -2798,7 +2820,18 @@
       document.getElementById('setGasUrl').value = s.gasUrl || '';
       document.getElementById('setPin').value = s.pin || '123456';
       document.getElementById('setSchoolName').value = s.schoolName || '';
-      document.getElementById('setClassName').value = s.className || '';
+      const curClass = s.className || 'Kelas VI (Enam)';
+      document.getElementById('setClassName').value = curClass;
+      const presetEl = document.getElementById('setClassPreset');
+      const customGrp = document.getElementById('customClassGroup');
+      const presets = ['Kelas I (Satu)', 'Kelas II (Dua)', 'Kelas III (Tiga)', 'Kelas IV (Empat)', 'Kelas V (Lima)', 'Kelas VI (Enam)'];
+      if (presets.includes(curClass)) {
+        presetEl.value = curClass;
+        customGrp.style.display = 'none';
+      } else {
+        presetEl.value = 'CUSTOM';
+        customGrp.style.display = 'block';
+      }
       document.getElementById('setAcademicYear').value = s.academicYear || '';
       document.getElementById('setActiveSemester').value = s.activeSemester || 'Ganjil';
       document.getElementById('recapSemesterSelect').value = s.activeSemester || 'Ganjil';
@@ -2888,10 +2921,64 @@
       }
     }
 
+    function onClassPresetChange(val) {
+      const customGrp = document.getElementById('customClassGroup');
+      const inp = document.getElementById('setClassName');
+      if (val === 'CUSTOM') {
+        customGrp.style.display = 'block';
+        inp.focus();
+      } else {
+        customGrp.style.display = 'none';
+        inp.value = val;
+      }
+    }
+
+    async function archiveAndResetForNewClass() {
+      const targetClass = document.getElementById('setClassPreset').value === 'CUSTOM'
+        ? (document.getElementById('setClassName').value.trim() || 'Kelas Baru')
+        : document.getElementById('setClassPreset').value;
+
+      const ok = confirm(
+        `Apakah Anda ingin mengunduh arsip cadangan kelas sebelumnya (${state.settings.className}) lalu mengosongkan daftar murid, presensi, jurnal, tugas, sikap, dan nilai untuk memulai ${targetClass}?\n\nCatatan: Pengaturan sekolah, NIP, KKTP, dan daftar mata pelajaran tetap dipertahankan.`
+      );
+      if (!ok) return;
+
+      // Unduh arsip JSON kelas sebelumnya otomatis agar data aman
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const safeOldClass = (state.settings.className || 'kelas-lama').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      a.download = `arsip-${safeOldClass}-${getWitaDateStr()}.json`;
+      a.click();
+
+      // Reset data operasional kelas untuk kelas baru
+      state.settings.className = targetClass;
+      state.students = [];
+      state.attendance = {};
+      state.journals = [];
+      state.tasks = [];
+      state.behaviors = [];
+      state.grades = [];
+      state.settings.pendingSync = (state.settings.pendingSync || 0) + 1;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+      updateSyncIndicator();
+      renderSettings();
+      refreshActiveViewsSilently();
+      if (getConfiguredGasUrl() && navigator.onLine) {
+        await pushToCloud(true);
+      }
+      showToast(`Arsip lama diunduh & ruang ${targetClass} siap diisi murid baru!`);
+    }
+
     async function saveSchoolIdentity() {
       const sem = document.getElementById('setActiveSemester').value === 'Genap' ? 'Genap' : 'Ganjil';
+      const presetVal = document.getElementById('setClassPreset').value;
+      const resolvedClass = presetVal === 'CUSTOM'
+        ? (document.getElementById('setClassName').value.trim() || 'Kelas VI (Enam)')
+        : presetVal;
       state.settings.schoolName = document.getElementById('setSchoolName').value.trim() || 'SD Inpres Sentral Sari';
-      state.settings.className = document.getElementById('setClassName').value.trim() || 'Kelas VI';
+      state.settings.className = resolvedClass;
       state.settings.academicYear = document.getElementById('setAcademicYear').value.trim() || '2026/2027';
       state.settings.activeSemester = sem;
       state.settings.schoolDays = Number(document.getElementById('setSchoolDays').value || 5);
@@ -3392,6 +3479,10 @@
         navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
       }
 
+      const lockSub = document.getElementById('lockSubTitle');
+      if (lockSub && state && state.settings && state.settings.className) {
+        lockSub.textContent = `by EEB • Administrasi Guru ${state.settings.className}`;
+      }
       document.getElementById('loginPin').focus();
       document.getElementById('loginPin').addEventListener('keydown', e => {
         if (e.key === 'Enter') handleUnlock();
