@@ -1808,12 +1808,8 @@
     function applyCloudData(d, currentUrl, currentPin) {
       if (d.settings) {
         const syncedPin = (d.settings.pin && String(d.settings.pin).trim()) ? String(d.settings.pin).trim() : currentPin;
-        const lockedSem = localStorage.getItem('ra_eeb_locked_semester');
-        const cloudSem = d.settings.activeSemester;
-        const finalSem = (lockedSem === 'Genap' || lockedSem === 'Ganjil')
-          ? lockedSem
-          : (cloudSem || state.settings.activeSemester || 'Ganjil');
-        state.settings = { ...state.settings, ...d.settings, activeSemester: finalSem, gasUrl: currentUrl, pin: syncedPin };
+        localStorage.removeItem('ra_eeb_locked_semester');
+        state.settings = { ...state.settings, ...d.settings, gasUrl: currentUrl, pin: syncedPin };
       }
       if (Array.isArray(d.subjects) && d.subjects.length) state.subjects = d.subjects;
       if (Array.isArray(d.students) && d.students.length) state.students = d.students;
@@ -2867,8 +2863,9 @@
     async function onQuickSemesterChange(val) {
       const sem = val === 'Genap' ? 'Genap' : 'Ganjil';
       state.settings.activeSemester = sem;
-      localStorage.setItem('ra_eeb_locked_semester', sem);
-      saveState(true);
+      state.settings.pendingSync = (state.settings.pendingSync || 0) + 1;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSyncIndicator();
       refreshActiveViewsSilently();
       if (getConfiguredGasUrl() && navigator.onLine) {
         await pushToCloud(true);
@@ -2883,13 +2880,14 @@
       state.settings.className = document.getElementById('setClassName').value.trim() || 'Kelas VI';
       state.settings.academicYear = document.getElementById('setAcademicYear').value.trim() || '2026/2027';
       state.settings.activeSemester = sem;
-      localStorage.setItem('ra_eeb_locked_semester', sem);
       state.settings.schoolDays = Number(document.getElementById('setSchoolDays').value || 5);
       state.settings.teacherName = document.getElementById('setTeacherName').value.trim();
       state.settings.teacherNip = document.getElementById('setTeacherNip').value.trim();
       state.settings.principalName = document.getElementById('setPrincipalName').value.trim();
       state.settings.principalNip = document.getElementById('setPrincipalNip').value.trim();
-      saveState(true);
+      state.settings.pendingSync = (state.settings.pendingSync || 0) + 1;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSyncIndicator();
       refreshActiveViewsSilently();
       if (getConfiguredGasUrl() && navigator.onLine) {
         await pushToCloud(true);
