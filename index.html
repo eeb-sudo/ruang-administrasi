@@ -750,6 +750,29 @@
         padding: 3px 5px !important;
       }
 
+      .grade-recap-table {
+        width: 100% !important;
+        font-size: 8pt !important;
+      }
+
+      .grade-recap-table th {
+        white-space: normal !important;
+        line-height: 1.15 !important;
+        font-size: 7.5pt !important;
+        padding: 3px 4px !important;
+        text-align: center !important;
+      }
+
+      .grade-recap-table td {
+        padding: 2.5px 4px !important;
+        font-size: 8pt !important;
+      }
+
+      .grade-recap-table td.name-col {
+        white-space: nowrap !important;
+        text-align: left !important;
+      }
+
       .matrix-table {
         width: 100% !important;
         font-size: 7pt !important;
@@ -768,10 +791,30 @@
         padding: 2px 1.5px !important;
         font-size: 6.8pt !important;
       }
+
+      .sign-block-wrap,
+      .sign-table,
+      .sign-table tr,
+      .sign-table td {
+        border: none !important;
+        background: transparent !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .sign-block-wrap {
+        margin-top: 12px !important;
+      }
+
+      .sign-table td {
+        padding: 2px 8px !important;
+        font-size: 8.5pt !important;
+        line-height: 1.25 !important;
+        vertical-align: top !important;
+      }
     }
 
     @page {
-      size: A4 landscape;
       margin: 8mm 10mm;
     }
   </style>
@@ -1177,7 +1220,7 @@
 
               <div class="table-wrap" id="gradeRecapContainer"></div>
 
-              <div class="print-only" id="printSignGrades" style="margin-top:24px;"></div>
+              <div class="print-only" id="printSignGrades" style="margin-top:10px;"></div>
             </div>
           </div>
         </section>
@@ -1476,11 +1519,38 @@
       return (state && state.settings && state.settings.gasUrl) ? state.settings.gasUrl.trim() : '';
     }
 
+    const DELETED_ATT_KEY = 'ra_eeb_deleted_att_v1';
+
+    function getDeletedAttendanceDates() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELETED_ATT_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markAttendanceDateDeleted(dateStr) {
+      const list = new Set(getDeletedAttendanceDates());
+      list.add(dateStr);
+      localStorage.setItem(DELETED_ATT_KEY, JSON.stringify([...list]));
+    }
+
+    function unmarkAttendanceDateDeleted(dateStr) {
+      const list = getDeletedAttendanceDates().filter(x => x !== dateStr);
+      localStorage.setItem(DELETED_ATT_KEY, JSON.stringify(list));
+    }
+
     function normalizeDateKey(raw) {
       if (!raw) return '';
       const str = String(raw).trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-      // Handle ISO strings or Google Sheets Date strings (e.g. "Wed Dec 02 2026 00:00:00 GMT+0800")
+      // Handle DD/MM/YYYY or D/M/YYYY
+      const dmy = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (dmy) {
+        return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+      }
+      // Handle ISO strings or Google Sheets Date strings
       const dt = new Date(str);
       if (!isNaN(dt.getTime())) {
         const parts = new Intl.DateTimeFormat('en-CA', {
@@ -1947,6 +2017,7 @@
           }).format(new Date());
           state.settings.lastSync = nowStr;
           state.settings.pendingSync = 0;
+          localStorage.removeItem(DELETED_ATT_KEY);
           lastSyncedFingerprint = computeStateFingerprint(state);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (manual) showToast('Data berhasil disinkronkan ke Google Sheets!');
@@ -1974,12 +2045,21 @@
       }
       if (Array.isArray(d.subjects) && d.subjects.length) state.subjects = d.subjects;
       if (Array.isArray(d.students) && d.students.length) state.students = d.students;
+      let preservedLocalAttendance = false;
       if (d.attendance && typeof d.attendance === 'object') {
         const normAtt = normalizeAttendanceMap(d.attendance);
-        // Only overwrite if cloud actually has attendance entries or local is empty
-        if (Object.keys(normAtt).length > 0 || Object.keys(state.attendance || {}).length === 0) {
-          state.attendance = normAtt;
+        const deletedSet = new Set(getDeletedAttendanceDates());
+        deletedSet.forEach(delDate => { delete normAtt[delDate]; });
+
+        const localAtt = normalizeAttendanceMap(state.attendance || {});
+        // Merge local + cloud attendance so cloud pull NEVER deletes earlier local dates
+        const mergedAtt = { ...localAtt, ...normAtt };
+        deletedSet.forEach(delDate => { delete mergedAtt[delDate]; });
+
+        if (Object.keys(mergedAtt).length > Object.keys(normAtt).length) {
+          preservedLocalAttendance = true;
         }
+        state.attendance = mergedAtt;
       }
       if (d.holidays && typeof d.holidays === 'object') {
         state.holidays = normalizeHolidaysMap(d.holidays);
@@ -2015,7 +2095,7 @@
         hour: '2-digit', minute: '2-digit'
       }).format(new Date());
       state.settings.lastSync = nowStr;
-      state.settings.pendingSync = preservedLocalTasks ? 1 : 0;
+      state.settings.pendingSync = (preservedLocalTasks || preservedLocalAttendance) ? 1 : 0;
       lastSyncedFingerprint = computeStateFingerprint(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
@@ -2312,6 +2392,7 @@
     function saveDailyAttendance() {
       const d = normalizeDateKey(document.getElementById('attDate').value);
       if (!d) return;
+      unmarkAttendanceDateDeleted(d);
       state.attendance[d] = {
         semester: state.settings.activeSemester || 'Ganjil',
         records: { ...tempDailyAttendance }
@@ -2332,6 +2413,7 @@
       if (!confirm(`Hapus data presensi pada tanggal ${formatIndoDate(d)}?\nData kehadiran pada tanggal tersebut akan dikosongkan dari rekap bulanan.`)) {
         return;
       }
+      markAttendanceDateDeleted(d);
       delete state.attendance[d];
       saveState(true);
       renderDailyAttendance();
@@ -2466,20 +2548,24 @@
 
     function renderSignatureBlock() {
       return `
-        <table style="width:100%; border:none; margin-top:16px;">
-          <tr>
-            <td style="width:50%; border:none; text-align:center;">
-              Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/>
-              <b><u>${state.settings.principalName}</u></b><br/>
-              ${state.settings.principalNip}
-            </td>
-            <td style="width:50%; border:none; text-align:center;">
-              Guru ${state.settings.className}<br/><br/><br/><br/><br/>
-              <b><u>${state.settings.teacherName}</u></b><br/>
-              ${state.settings.teacherNip}
-            </td>
-          </tr>
-        </table>
+        <div class="sign-block-wrap" style="break-inside:avoid; page-break-inside:avoid; margin-top:14px;">
+          <table class="sign-table" style="width:100%; border:none; border-collapse:collapse;">
+            <tr>
+              <td style="width:50%; border:none; text-align:center; vertical-align:top; padding:4px 8px;">
+                Mengetahui,<br/>Kepala Sekolah
+                <div style="height:44px;"></div>
+                <b><u>${state.settings.principalName || '...........................'}</u></b><br/>
+                ${state.settings.principalNip || 'NIP. -'}
+              </td>
+              <td style="width:50%; border:none; text-align:center; vertical-align:top; padding:4px 8px;">
+                ${formatIndoDate(getWitaDateStr())}<br/>Guru ${state.settings.className}
+                <div style="height:44px;"></div>
+                <b><u>${state.settings.teacherName || '...........................'}</u></b><br/>
+                ${state.settings.teacherNip || 'NIP. -'}
+              </td>
+            </tr>
+          </table>
+        </div>
       `;
     }
 
@@ -3010,13 +3096,13 @@
       document.getElementById('printSignGrades').innerHTML = renderSignatureBlock();
 
       if (isAllSubjects) {
-        let html = `<table><thead><tr>
-          <th style="width:36px;">No</th>
-          <th style="white-space:nowrap;">Nama Murid</th>
+        let html = `<table class="grade-recap-table"><thead><tr>
+          <th style="width:32px;">No</th>
+          <th class="name-col" style="white-space:nowrap; text-align:left;">Nama Murid</th>
           ${state.subjects.map(s => `<th style="text-align:center;">${s}</th>`).join('')}
           <th style="text-align:center;">Jumlah</th>
           <th style="text-align:center;">Rata-rata</th>
-          <th>Ketuntasan KKTP</th>
+          <th style="text-align:center;">Ketuntasan KKTP</th>
         </tr></thead><tbody>`;
 
         state.students.forEach((st, idx) => {
@@ -3045,7 +3131,7 @@
 
           html += `<tr>
             <td style="text-align:center;">${idx + 1}</td>
-            <td style="white-space:nowrap;"><b>${st.name}</b></td>
+            <td class="name-col" style="white-space:nowrap;"><b>${st.name}</b></td>
             ${subjCells}
             <td style="text-align:center;"><b>${countScore > 0 ? totalScore : '-'}</b></td>
             <td style="text-align:center;"><b>${avgAll}</b></td>
@@ -3058,9 +3144,9 @@
         return;
       }
 
-      let html = `<table><thead><tr>
-        <th>No</th>
-        <th style="white-space:nowrap;">Nama Murid</th>
+      let html = `<table class="grade-recap-table"><thead><tr>
+        <th style="width:32px;">No</th>
+        <th class="name-col" style="white-space:nowrap; text-align:left;">Nama Murid</th>
         <th>Formatif</th>
         <th>Rata SLM</th>
         <th>STS</th>
@@ -3080,7 +3166,7 @@
 
         html += `<tr>
           <td>${idx + 1}</td>
-          <td style="white-space:nowrap;"><b>${st.name}</b></td>
+          <td class="name-col" style="white-space:nowrap;"><b>${st.name}</b></td>
           <td>${r.avgForm}</td>
           <td>${r.avgSlm}</td>
           <td>${r.avgSts}</td>
