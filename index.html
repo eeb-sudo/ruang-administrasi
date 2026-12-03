@@ -689,6 +689,24 @@
         display: none !important;
       }
 
+      body.printing-semester-recap #appShell {
+        display: none !important;
+      }
+
+      body.printing-semester-recap #semesterRecapModal {
+        position: static !important;
+        background: #fff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+
+      body.printing-semester-recap #semesterRecapContainer {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+
       .main-area, .content, .card {
         max-width: 100% !important;
         padding: 0 !important;
@@ -788,10 +806,6 @@
         </div>
 
         <div style="display:flex; align-items:center; gap:8px;">
-          <select id="globalSemesterSelect" onchange="changeActiveSemester(this.value)" style="width:auto; padding:5px 8px; font-size:0.76rem; font-weight:600; border-radius:999px;">
-            <option value="Ganjil">Sem. Ganjil</option>
-            <option value="Genap">Sem. Genap</option>
-          </select>
           <div class="sync-pill" id="syncStatusBadge" style="cursor:default;" title="Sinkronisasi otomatis aktif saat terhubung internet">
             <span class="dot dot-green" id="syncDot"></span>
             <span id="syncText">Tersinkron</span>
@@ -817,7 +831,7 @@
 
           <div class="grid-4" style="margin-bottom:14px;">
             <div class="stat-box">
-              <div class="stat-label">Total Siswa</div>
+              <div class="stat-label">Total Murid</div>
               <div class="stat-val" id="statTotalStudents">0</div>
             </div>
             <div class="stat-box">
@@ -844,7 +858,7 @@
               <button class="btn btn-soft btn-sm" onclick="copyTodayWaReport()">Salin Info WA</button>
             </div>
             <div id="todayAbsentList" style="font-size:0.85rem; color:var(--text-muted);">
-              Semua siswa tercatat hadir atau presensi belum disimpan.
+              Semua murid tercatat hadir atau presensi belum disimpan.
             </div>
           </div>
 
@@ -853,7 +867,7 @@
             <div class="card-header">
               <div>
                 <h3 class="card-title">Peringatan Dini & Tindak Lanjut</h3>
-                <p class="card-desc">Deteksi otomatis siswa dengan Alpa &ge; 3 bulan ini atau rata-rata nilai di bawah KKTP.</p>
+                <p class="card-desc">Deteksi otomatis murid dengan Alpa &ge; 3 bulan ini atau rata-rata nilai di bawah KKTP.</p>
               </div>
             </div>
             <div id="earlyWarningList" style="font-size:0.85rem;"></div>
@@ -872,8 +886,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Presensi Harian Siswa</h3>
-                  <p class="card-desc">Default otomatis Hadir (H). Ketuk S, I, atau A untuk siswa yang berhalangan.</p>
+                  <h3 class="card-title">Presensi Harian Murid</h3>
+                  <p class="card-desc">Default otomatis Hadir (H). Ketuk S, I, atau A untuk murid yang berhalangan.</p>
                 </div>
               </div>
 
@@ -957,7 +971,7 @@
               </div>
               <div class="form-group">
                 <label for="jFollowup">Catatan / Tindak Lanjut Kelas</label>
-                <input type="text" id="jFollowup" placeholder="Contoh: 3 siswa perlu pendampingan perkalian bersusun" />
+                <input type="text" id="jFollowup" placeholder="Contoh: 3 murid perlu pendampingan perkalian bersusun" />
               </div>
               <button class="btn btn-primary btn-block" onclick="saveJournal()">Simpan Jurnal Mengajar</button>
             </div>
@@ -977,7 +991,7 @@
           <div id="jurnal-tugas" style="display:none;">
             <div class="card">
               <h3 class="card-title" style="margin-bottom:4px;">Buat Ceklis Tugas / PR Harian</h3>
-              <p class="card-desc" style="margin-bottom:12px;">Ketuk nama siswa yang <b>Belum</b> mengumpulkan tugas.</p>
+              <p class="card-desc" style="margin-bottom:12px;">Ketuk nama murid yang <b>Belum</b> mengumpulkan tugas.</p>
               <div class="grid-2">
                 <div class="form-group">
                   <label for="tDate">Tanggal Tugas</label>
@@ -1001,14 +1015,14 @@
           <!-- SUBTAB JURNAL SIKAP / KONSELING -->
           <div id="jurnal-sikap" style="display:none;">
             <div class="card">
-              <h3 class="card-title" style="margin-bottom:12px;">Catatan Perkembangan & Sikap Siswa</h3>
+              <h3 class="card-title" style="margin-bottom:12px;">Catatan Perkembangan & Sikap Murid</h3>
               <div class="grid-2">
                 <div class="form-group">
                   <label for="bDate">Tanggal</label>
                   <input type="date" id="bDate" />
                 </div>
                 <div class="form-group">
-                  <label for="bStudent">Nama Siswa</label>
+                  <label for="bStudent">Nama Murid</label>
                   <select id="bStudent"></select>
                 </div>
               </div>
@@ -1027,11 +1041,11 @@
                 <label for="bAction">Tindak Lanjut Guru</label>
                 <input type="text" id="bAction" placeholder="Contoh: Apresiasi di depan kelas / Bimbingan personal" />
               </div>
-              <button class="btn btn-primary btn-block" onclick="saveBehavior()">Simpan Catatan Siswa</button>
+              <button class="btn btn-primary btn-block" onclick="saveBehavior()">Simpan Catatan Murid</button>
             </div>
 
             <div class="card">
-              <h3 class="card-title" style="margin-bottom:12px;">Riwayat Catatan Siswa</h3>
+              <h3 class="card-title" style="margin-bottom:12px;">Riwayat Catatan Murid</h3>
               <div id="behaviorHistoryList"></div>
             </div>
           </div>
@@ -1047,7 +1061,7 @@
           <!-- SUBTAB INPUT NILAI -->
           <div id="nilai-input">
             <div class="card">
-              <h3 class="card-title" style="margin-bottom:12px;">Input Penilaian Siswa</h3>
+              <h3 class="card-title" style="margin-bottom:12px;">Input Penilaian Murid</h3>
               <div class="grid-2">
                 <div class="form-group">
                   <label for="gSubject">Mata Pelajaran</label>
@@ -1167,12 +1181,19 @@
                 <input type="text" id="setAcademicYear" placeholder="2026/2027" />
               </div>
               <div class="form-group">
-                <label for="setSchoolDays">Pola Hari Sekolah</label>
-                <select id="setSchoolDays">
-                  <option value="5">5 Hari Sekolah (Senin–Jumat)</option>
-                  <option value="6">6 Hari Sekolah (Senin–Sabtu)</option>
+                <label for="setActiveSemester">Semester Aktif Sekarang</label>
+                <select id="setActiveSemester">
+                  <option value="Ganjil">Semester Ganjil (1)</option>
+                  <option value="Genap">Semester Genap (2)</option>
                 </select>
               </div>
+            </div>
+            <div class="form-group">
+              <label for="setSchoolDays">Pola Hari Sekolah</label>
+              <select id="setSchoolDays">
+                <option value="5">5 Hari Sekolah (Senin–Jumat)</option>
+                <option value="6">6 Hari Sekolah (Senin–Sabtu)</option>
+              </select>
             </div>
             <div class="grid-2">
               <div class="form-group">
@@ -1194,7 +1215,26 @@
                 <input type="text" id="setPrincipalNip" placeholder="NIP. -" />
               </div>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="saveSchoolIdentity()">Simpan Identitas Sekolah</button>
+            <button class="btn btn-primary btn-sm" onclick="saveSchoolIdentity()">Simpan Identitas &amp; Semester</button>
+          </div>
+
+          <!-- REKAP & ARSIP DATA PER SEMESTER -->
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:4px;">Rekap &amp; Arsip Data Per Semester</h3>
+            <p class="card-desc" style="margin-bottom:12px;">Buat laporan rekap lengkap (Presensi, Nilai Semua Mapel, Jurnal Mengajar, Tugas &amp; Sikap Murid) sebelum berganti semester.</p>
+            <div class="grid-2" style="align-items:end;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="recapSemesterSelect">Pilih Semester yang Direkap</label>
+                <select id="recapSemesterSelect">
+                  <option value="Ganjil">Semester Ganjil</option>
+                  <option value="Genap">Semester Genap</option>
+                </select>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-primary btn-sm" onclick="openSemesterRecapModal()">Lihat &amp; Cetak Rekap Semester</button>
+                <button class="btn btn-outline btn-sm" onclick="exportSemesterArchiveJson()">Unduh Arsip (.JSON)</button>
+              </div>
+            </div>
           </div>
 
           <!-- STANDAR KKTP & RUMUS NILAI -->
@@ -1226,13 +1266,13 @@
             <button class="btn btn-primary btn-sm" onclick="saveGradingRules()">Simpan Aturan Penilaian</button>
           </div>
 
-          <!-- MANAJEMEN DAFTAR SISWA & BULK PASTE -->
+          <!-- MANAJEMEN DAFTAR MURID & BULK PASTE -->
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:4px;">Daftar Siswa Kelas 6</h3>
+            <h3 class="card-title" style="margin-bottom:4px;">Daftar Murid Kelas 6</h3>
             <p class="card-desc" style="margin-bottom:12px;">Tempel daftar nama dari Excel/Sheets sekaligus atau tambah satu per satu.</p>
 
             <div class="form-group">
-              <label for="bulkStudentsText">Tempel Daftar Siswa Sekaligus (1 baris = 1 siswa)</label>
+              <label for="bulkStudentsText">Tempel Daftar Murid Sekaligus (1 baris = 1 murid)</label>
               <textarea id="bulkStudentsText" placeholder="Contoh salin dari Excel:&#10;Ahmad Fauzi&#10;Siti Nurhaliza&#10;atau format: 1024 | Budi Santoso | L"></textarea>
             </div>
             <button class="btn btn-soft btn-sm" onclick="processBulkPasteStudents()">+ Tambahkan Daftar Tempelan</button>
@@ -1278,6 +1318,24 @@
     </button>
   </nav>
 
+  <!-- SEMESTER RECAP MODAL -->
+  <div id="semesterRecapModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9500; overflow-y:auto; padding:16px;">
+    <div id="semesterRecapContainer" style="max-width:960px; margin:0 auto; background:#fff; border-radius:14px; padding:22px; box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+      <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:16px;">
+        <div>
+          <h3 style="margin:0; font-size:1.05rem;">Pratinjau Rekapitulasi Data Semester</h3>
+          <div style="font-size:0.78rem; color:var(--text-muted);">Siap dicetak atau disimpan sebagai PDF arsip akhir semester</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" onclick="printSemesterRecap()">Cetak / Simpan PDF</button>
+          <button class="btn btn-outline btn-sm" onclick="exportSemesterArchiveJson()">Unduh Arsip JSON</button>
+          <button class="btn btn-danger-soft btn-sm" onclick="closeSemesterRecapModal()">Tutup</button>
+        </div>
+      </div>
+      <div id="semesterRecapContent"></div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
@@ -1321,8 +1379,8 @@
       },
       subjects: [...DEFAULT_SUBJECTS],
       students: [
-        { id: 's1', nis: '001', name: 'Contoh Siswa 1 (Edit di Pengaturan)', jk: 'L' },
-        { id: 's2', nis: '002', name: 'Contoh Siswa 2 (Edit di Pengaturan)', jk: 'P' }
+        { id: 's1', nis: '001', name: 'Contoh Murid 1 (Edit di Pengaturan)', jk: 'L' },
+        { id: 's2', nis: '002', name: 'Contoh Murid 2 (Edit di Pengaturan)', jk: 'P' }
       ],
       attendance: {}, // { 'YYYY-MM-DD': { semester: 'Ganjil', records: { s1: 'H', s2: 'S' } } }
       holidays: {},   // { 'YYYY-MM-DD': 'Libur Nasional' }
@@ -1459,7 +1517,35 @@
 
       if (activeUrl && navigator.onLine) {
         try {
-          // Langsung verifikasi PIN sekaligus tarik data terbaru dari Google Sheets
+          const hasLocalPending = (state.settings.pendingSync || 0) > 0;
+          const hasCustomLocalStudents = Array.isArray(state.students) && state.students.length > 0 &&
+            !(state.students.length === 2 && String(state.students[0].name || '').includes('Contoh Murid 1'));
+
+          // Jika ada perubahan lokal yang belum sempat terkirim ke Sheets, kirim (push) dulu agar tidak tertimpa!
+          if (hasLocalPending) {
+            const pingRes = await fetch(activeUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'ping', pin })
+            });
+            const pingJson = await pingRes.json();
+            if (pingJson.status === 'ok') {
+              state.settings.pin = pin;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              completeLogin(false);
+              await pushToCloud(true);
+              btn.disabled = false;
+              btn.textContent = 'Buka Aplikasi';
+              return;
+            } else {
+              errEl.textContent = pingJson.message || 'Password salah atau ditolak server.';
+              btn.disabled = false;
+              btn.textContent = 'Buka Aplikasi';
+              return;
+            }
+          }
+
+          // Verifikasi PIN sekaligus tarik data terbaru dari Google Sheets
           const res = await fetch(activeUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1468,12 +1554,19 @@
           const json = await res.json();
           if (json.status === 'ok') {
             state.settings.pin = pin;
-            if (json.data) {
+            const cloudStudents = (json.data && Array.isArray(json.data.students)) ? json.data.students : [];
+            if (cloudStudents.length === 0 && hasCustomLocalStudents) {
+              // Sheet masih kosong sementara perangkat sudah punya daftar murid -> unggah data perangkat ke Sheet
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              completeLogin(false);
+              await pushToCloud(true);
+            } else if (json.data) {
               applyCloudData(json.data, activeUrl, pin);
+              completeLogin(true);
             } else {
               saveState(false);
+              completeLogin(true);
             }
-            completeLogin(true);
             btn.disabled = false;
             btn.textContent = 'Buka Aplikasi';
             return;
@@ -1696,12 +1789,12 @@
           state.settings.pendingSync = 0;
           lastSyncedFingerprint = computeStateFingerprint(state);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          if (manual) showToast('Data berhasil disinkronkan!');
-        } else if (manual) {
-          showToast('Gagal sinkron: ' + (json.message || 'Periksa password aplikasi'));
+          if (manual) showToast('Data berhasil disinkronkan ke Google Sheets!');
+        } else {
+          showToast('Gagal sinkron ke Sheet: ' + (json.message || 'Periksa versi deploy Apps Script / password'));
         }
       } catch (e) {
-        if (manual) showToast('Koneksi terputus saat sinkronisasi. Coba lagi saat internet stabil.');
+        showToast('Sinkronisasi tertunda (periksa koneksi / deploy Apps Script). Data aman di perangkat.');
       } finally {
         isSyncInFlight = false;
         updateSyncIndicator();
@@ -1841,7 +1934,6 @@
       const today = getWitaDateStr();
       const sem = state.settings.activeSemester || 'Ganjil';
       document.getElementById('topSchoolName').textContent = `${state.settings.schoolName} • ${state.settings.className}`;
-      document.getElementById('globalSemesterSelect').value = sem;
       document.getElementById('homeMetaInfo').textContent = `${state.settings.schoolName} • TA ${state.settings.academicYear} • Semester ${sem}`;
 
       const total = state.students.length;
@@ -1865,7 +1957,7 @@
         document.getElementById('todayAttSub').textContent = `Tercatat: Hadir ${h}, Sakit ${s}, Izin ${i}, Alpa ${a}`;
         document.getElementById('todayAbsentList').innerHTML = absentees.length
           ? absentees.map(x => `<span class="badge badge-warn" style="margin:2px 4px 2px 0;">${x}</span>`).join('')
-          : '<span class="badge badge-ok">Alhamdulillah, seluruh siswa hadir hari ini!</span>';
+          : '<span class="badge badge-ok">Alhamdulillah, seluruh murid hadir hari ini!</span>';
       } else {
         document.getElementById('statPresentToday').textContent = '-';
         document.getElementById('statAbsentToday').textContent = '0';
@@ -1952,7 +2044,7 @@
 
       const container = document.getElementById('dailyAttendanceList');
       if (!state.students.length) {
-        container.innerHTML = '<p style="color:var(--text-muted);">Belum ada data siswa. Tambahkan di menu Pengaturan.</p>';
+        container.innerHTML = '<p style="color:var(--text-muted);">Belum ada data murid. Tambahkan di menu Pengaturan.</p>';
         return;
       }
 
@@ -1987,7 +2079,7 @@
 
     function markAllPresent() {
       state.students.forEach(st => setTempStatus(st.id, 'H'));
-      showToast('Semua siswa diatur Hadir (H)');
+      showToast('Semua murid diatur Hadir (H)');
     }
 
     function toggleHolidayDate() {
@@ -2033,7 +2125,7 @@
       return `*LAPORAN PRESENSI ${state.settings.className.toUpperCase()}*\n` +
         `${state.settings.schoolName}\n` +
         `Hari/Tgl: ${formatIndoDate(dateStr)}\n\n` +
-        `Hadir: ${h} dari ${state.students.length} siswa\n` +
+        `Hadir: ${h} dari ${state.students.length} murid\n` +
         `• Sakit (${sList.length}): ${sList.length ? sList.join(', ') : '-'}\n` +
         `• Izin (${iList.length}): ${iList.length ? iList.join(', ') : '-'}\n` +
         `• Alpa (${aList.length}): ${aList.length ? aList.join(', ') : '-'}\n\n` +
@@ -2083,7 +2175,7 @@
       document.getElementById('printHeaderAttendance').innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px;">
           <div style="font-size:13pt; font-weight:bold;">${state.settings.schoolName.toUpperCase()}</div>
-          <div style="font-size:11pt; font-weight:bold;">REKAPITULASI PRESENSI SISWA ${state.settings.className.toUpperCase()}</div>
+          <div style="font-size:11pt; font-weight:bold;">REKAPITULASI PRESENSI MURID ${state.settings.className.toUpperCase()}</div>
           <div style="font-size:9.5pt;">Bulan: ${monthTitle} &bull; Tahun Ajaran ${state.settings.academicYear} (Semester ${state.settings.activeSemester})</div>
         </div>
       `;
@@ -2107,7 +2199,7 @@
 
       let html = `<table class="matrix-table"><thead><tr>
         <th rowspan="2">No</th>
-        <th rowspan="2" class="name-col">Nama Siswa</th>
+        <th rowspan="2" class="name-col">Nama Murid</th>
         <th colspan="${daysInMonth}">Tanggal (${monthTitle})</th>
         <th colspan="4">Jumlah</th>
         <th rowspan="2">% Hadir</th>
@@ -2276,7 +2368,7 @@
       document.getElementById('tTitle').value = '';
       saveState(true);
       renderTasks();
-      showToast('Daftar ceklis tugas dibuat! Ketuk siswa yang belum tuntas.');
+      showToast('Daftar ceklis tugas dibuat! Ketuk murid yang belum tuntas.');
     }
 
     function toggleStudentTask(taskId, studentId) {
@@ -2300,8 +2392,8 @@
         `Mapel: ${task.subject}\n` +
         `Tugas: ${task.title} (${formatIndoDate(task.date)})\n\n` +
         (belumNames.length
-          ? `Siswa yang belum mengumpulkan (${belumNames.length}):\n${belumNames.join('\n')}\n\nMohon bantuan Bapak/Ibu untuk mengingatkan ananda di rumah.`
-          : `Alhamdulillah, seluruh siswa sudah mengumpulkan tugas ini!`);
+          ? `Murid yang belum mengumpulkan (${belumNames.length}):\n${belumNames.join('\n')}\n\nMohon bantuan Bapak/Ibu untuk mengingatkan ananda di rumah.`
+          : `Alhamdulillah, seluruh murid sudah mengumpulkan tugas ini!`);
       copyToClipboard(msg);
     }
 
@@ -2380,11 +2472,11 @@
       document.getElementById('bAction').value = '';
       saveState(true);
       renderBehaviors();
-      showToast('Catatan perkembangan siswa tersimpan!');
+      showToast('Catatan perkembangan murid tersimpan!');
     }
 
     function deleteBehavior(id) {
-      if (!confirm('Hapus catatan siswa ini?')) return;
+      if (!confirm('Hapus catatan murid ini?')) return;
       state.behaviors = state.behaviors.filter(b => b.id !== id);
       saveState(true);
       renderBehaviors();
@@ -2442,7 +2534,7 @@
             <thead>
               <tr>
                 <th style="width:40px;">No</th>
-                <th>Nama Siswa</th>
+                <th>Nama Murid</th>
                 <th style="width:105px;">Nilai (0–100)</th>
                 <th style="width:90px;">Status</th>
               </tr>
@@ -2501,7 +2593,7 @@
       });
 
       if (filledCount === 0) {
-        showToast('Isi minimal satu nilai siswa sebelum menyimpan.');
+        showToast('Isi minimal satu nilai murid sebelum menyimpan.');
         return;
       }
 
@@ -2547,7 +2639,7 @@
           <div>
             <b>${g.subject}</b> &bull; <span class="badge badge-info">${g.category}</span>
             ${g.label ? `<span style="font-size:0.8rem; color:var(--text-muted);"> (${g.label})</span>` : ''}
-            <div style="font-size:0.75rem; color:var(--text-muted);">${Object.keys(g.scores || {}).length} siswa dinilai</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${Object.keys(g.scores || {}).length} murid dinilai</div>
           </div>
           <div class="btn-row">
             <button class="btn btn-outline btn-sm" onclick="editGradeBatch('${g.id}')">Edit</button>
@@ -2648,7 +2740,7 @@
 
       let html = `<table><thead><tr>
         <th>No</th>
-        <th>Nama Siswa</th>
+        <th>Nama Murid</th>
         <th>Formatif</th>
         <th>Rata SLM</th>
         <th>STS</th>
@@ -2693,6 +2785,8 @@
       document.getElementById('setSchoolName').value = s.schoolName || '';
       document.getElementById('setClassName').value = s.className || '';
       document.getElementById('setAcademicYear').value = s.academicYear || '';
+      document.getElementById('setActiveSemester').value = s.activeSemester || 'Ganjil';
+      document.getElementById('recapSemesterSelect').value = s.activeSemester || 'Ganjil';
       document.getElementById('setSchoolDays').value = String(s.schoolDays || 5);
       document.getElementById('setTeacherName').value = s.teacherName || '';
       document.getElementById('setTeacherNip').value = s.teacherNip || '';
@@ -2769,14 +2863,296 @@
       state.settings.schoolName = document.getElementById('setSchoolName').value.trim() || 'SD Inpres Sentral Sari';
       state.settings.className = document.getElementById('setClassName').value.trim() || 'Kelas VI';
       state.settings.academicYear = document.getElementById('setAcademicYear').value.trim() || '2026/2027';
+      state.settings.activeSemester = document.getElementById('setActiveSemester').value || 'Ganjil';
       state.settings.schoolDays = Number(document.getElementById('setSchoolDays').value || 5);
       state.settings.teacherName = document.getElementById('setTeacherName').value.trim();
       state.settings.teacherNip = document.getElementById('setTeacherNip').value.trim();
       state.settings.principalName = document.getElementById('setPrincipalName').value.trim();
       state.settings.principalNip = document.getElementById('setPrincipalNip').value.trim();
       saveState(true);
-      renderHome();
-      showToast('Identitas sekolah & kop laporan tersimpan!');
+      refreshActiveViewsSilently();
+      showToast(`Identitas & Semester ${state.settings.activeSemester} tersimpan!`);
+    }
+
+    // =========================================================================
+    // REKAP & ARSIP LENGKAP PER SEMESTER
+    // =========================================================================
+    function buildSemesterRecapData(sem) {
+      const kktp = Number(state.settings.kktp || 75);
+      const w = state.settings.weights || { slm: 50, sts: 25, sas: 25, form: 0 };
+
+      // 1. Rekap Presensi Semester
+      const attDates = Object.keys(state.attendance || {}).sort().filter(d => {
+        const rec = state.attendance[d];
+        return rec && (rec.semester || 'Ganjil') === sem;
+      });
+      const attSummary = state.students.map(st => {
+        let h = 0, s = 0, i = 0, a = 0;
+        attDates.forEach(d => {
+          const map = state.attendance[d].records || {};
+          const v = map[st.id];
+          if (v === 'H') h++;
+          else if (v === 'S') s++;
+          else if (v === 'I') i++;
+          else if (v === 'A') a++;
+        });
+        const total = h + s + i + a;
+        const pct = total > 0 ? Math.round((h / total) * 100) : 100;
+        return { student: st, h, s, i, a, total, pct };
+      });
+
+      // 2. Rekap Nilai Akhir Semua Mapel
+      const gradeSummary = state.students.map(st => {
+        const perSubj = {};
+        let sumFinal = 0, countFinal = 0, belowKktp = 0;
+        state.subjects.forEach(subj => {
+          const batches = (state.grades || []).filter(g => (g.semester || 'Ganjil') === sem && g.subject === subj);
+          const avgCat = (cat) => {
+            const vals = batches
+              .filter(b => b.category === cat && b.scores && b.scores[st.id] !== undefined && b.scores[st.id] !== '')
+              .map(b => Number(b.scores[st.id]));
+            return vals.length ? (vals.reduce((acc, x) => acc + x, 0) / vals.length) : null;
+          };
+          const slm = avgCat('SLM');
+          const sts = avgCat('STS');
+          const sas = avgCat('SAS');
+          const form = avgCat('Formatif');
+
+          let weighted = 0, usedW = 0;
+          if (slm !== null && w.slm > 0) { weighted += slm * w.slm; usedW += w.slm; }
+          if (sts !== null && w.sts > 0) { weighted += sts * w.sts; usedW += w.sts; }
+          if (sas !== null && w.sas > 0) { weighted += sas * w.sas; usedW += w.sas; }
+          if (form !== null && w.form > 0) { weighted += form * w.form; usedW += w.form; }
+
+          const finalVal = usedW > 0 ? Math.round(weighted / usedW) : null;
+          perSubj[subj] = finalVal;
+          if (finalVal !== null) {
+            sumFinal += finalVal;
+            countFinal++;
+            if (finalVal < kktp) belowKktp++;
+          }
+        });
+        const avgAll = countFinal > 0 ? Math.round(sumFinal / countFinal) : null;
+        return { student: st, perSubj, avgAll, belowKktp };
+      });
+
+      // 3. Jurnal, Tugas, Sikap
+      const journals = (state.journals || []).filter(j => (j.semester || 'Ganjil') === sem);
+      const tasks = (state.tasks || []).filter(t => (t.semester || 'Ganjil') === sem);
+      const behaviors = (state.behaviors || []).filter(b => (b.semester || 'Ganjil') === sem);
+
+      return { sem, attDates, attSummary, gradeSummary, journals, tasks, behaviors };
+    }
+
+    function openSemesterRecapModal() {
+      const sem = document.getElementById('recapSemesterSelect').value || state.settings.activeSemester || 'Ganjil';
+      const data = buildSemesterRecapData(sem);
+      const kktp = Number(state.settings.kktp || 75);
+
+      const subjHeaders = state.subjects.map(s => `<th style="font-size:0.74rem;">${s}</th>`).join('');
+
+      const htmlOut = `
+        <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:16px;">
+          <div style="font-size:1.05rem; font-weight:800; text-transform:uppercase;">${state.settings.schoolName}</div>
+          <div style="font-size:0.95rem; font-weight:700;">REKAPITULASI ADMINISTRASI &amp; HASIL BELAJAR MURID</div>
+          <div style="font-size:0.84rem;">${state.settings.className} &bull; Tahun Ajaran ${state.settings.academicYear} &bull; Semester ${sem}</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:18px;">
+          <div style="border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="font-size:0.75rem; color:var(--text-muted);">Total Murid</div>
+            <div style="font-size:1.2rem; font-weight:800;">${state.students.length} Murid</div>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="font-size:0.75rem; color:var(--text-muted);">Hari Efektif Tercatat</div>
+            <div style="font-size:1.2rem; font-weight:800;">${data.attDates.length} Hari</div>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="font-size:0.75rem; color:var(--text-muted);">Jurnal Mengajar</div>
+            <div style="font-size:1.2rem; font-weight:800;">${data.journals.length} Pertemuan</div>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:8px; padding:10px;">
+            <div style="font-size:0.75rem; color:var(--text-muted);">Tugas &amp; Catatan Sikap</div>
+            <div style="font-size:1.2rem; font-weight:800;">${data.tasks.length} Tugas / ${data.behaviors.length} Sikap</div>
+          </div>
+        </div>
+
+        <h4 style="margin:14px 0 6px; font-size:0.92rem;">A. Rekapitulasi Kehadiran Murid (Semester ${sem})</h4>
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;">No</th>
+                <th>NIS</th>
+                <th>Nama Murid</th>
+                <th>L/P</th>
+                <th>Hadir (H)</th>
+                <th>Sakit (S)</th>
+                <th>Izin (I)</th>
+                <th>Alpa (A)</th>
+                <th>% Hadir</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.attSummary.map((r, idx) => `
+                <tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td>${r.student.nis || '-'}</td>
+                  <td><b>${r.student.name}</b></td>
+                  <td style="text-align:center;">${r.student.jk || 'L'}</td>
+                  <td style="text-align:center;">${r.h}</td>
+                  <td style="text-align:center;">${r.s}</td>
+                  <td style="text-align:center;">${r.i}</td>
+                  <td style="text-align:center; font-weight:${r.a >= 3 ? '700' : '400'}; color:${r.a >= 3 ? '#b91c1c' : 'inherit'};">${r.a}</td>
+                  <td style="text-align:center; font-weight:700;">${r.pct}%</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="margin:14px 0 6px; font-size:0.92rem;">B. Rekapitulasi Nilai Akhir Rapor Semua Mata Pelajaran (KKTP: ${kktp})</h4>
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;">No</th>
+                <th>Nama Murid</th>
+                ${subjHeaders}
+                <th>Rata-rata</th>
+                <th>Status KKTP</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.gradeSummary.map((r, idx) => `
+                <tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td><b>${r.student.name}</b></td>
+                  ${state.subjects.map(subj => {
+                    const val = r.perSubj[subj];
+                    const isLow = val !== null && val < kktp;
+                    return `<td style="text-align:center; color:${isLow ? '#b91c1c' : 'inherit'}; font-weight:${isLow ? '700' : '400'};">${val !== null ? val : '-'}</td>`;
+                  }).join('')}
+                  <td style="text-align:center; font-weight:700;">${r.avgAll !== null ? r.avgAll : '-'}</td>
+                  <td style="text-align:center;">${r.avgAll === null ? 'Belum ada nilai' : (r.belowKktp === 0 ? 'Tuntas Semua' : `${r.belowKktp} Mapel Perlu Bimbingan`)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="margin:14px 0 6px; font-size:0.92rem;">C. Ringkasan Jurnal Mengajar Semester ${sem} (${data.journals.length} Entri)</h4>
+        ${data.journals.length === 0 ? '<p style="font-size:0.84rem; color:var(--text-muted);">Belum ada jurnal mengajar tercatat pada semester ini.</p>' : `
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;">No</th>
+                  <th style="width:110px;">Tanggal</th>
+                  <th>Mata Pelajaran</th>
+                  <th>Materi Pokok / Tujuan Pembelajaran</th>
+                  <th>Tindak Lanjut</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.journals.map((j, idx) => `
+                  <tr>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td>${j.date}</td>
+                    <td><b>${j.subject}</b></td>
+                    <td>${j.material}</td>
+                    <td>${j.followup || '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+
+        <h4 style="margin:14px 0 6px; font-size:0.92rem;">D. Catatan Perkembangan &amp; Sikap Murid Semester ${sem} (${data.behaviors.length} Entri)</h4>
+        ${data.behaviors.length === 0 ? '<p style="font-size:0.84rem; color:var(--text-muted);">Belum ada catatan sikap murid pada semester ini.</p>' : `
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;">No</th>
+                  <th style="width:110px;">Tanggal</th>
+                  <th>Nama Murid</th>
+                  <th>Kategori</th>
+                  <th>Catatan Kejadian</th>
+                  <th>Tindak Lanjut</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.behaviors.map((b, idx) => `
+                  <tr>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td>${b.date}</td>
+                    <td><b>${b.studentName}</b></td>
+                    <td>${b.category}</td>
+                    <td>${b.note}</td>
+                    <td>${b.action || '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+
+        <div style="display:flex; justify-content:space-between; margin-top:28px; font-size:0.85rem;">
+          <div style="text-align:center; min-width:200px;">
+            <div>Mengetahui,</div>
+            <div>Kepala Sekolah</div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700; text-decoration:underline;">${state.settings.principalName || '...........................'}</div>
+            <div>${state.settings.principalNip || 'NIP. -'}</div>
+          </div>
+          <div style="text-align:center; min-width:200px;">
+            <div>${formatIndoDate(getWitaDateStr())}</div>
+            <div>Guru Kelas</div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700; text-decoration:underline;">${state.settings.teacherName || '...........................'}</div>
+            <div>${state.settings.teacherNip || 'NIP. -'}</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('semesterRecapContent').innerHTML = htmlOut;
+      document.getElementById('semesterRecapModal').style.display = 'block';
+    }
+
+    function closeSemesterRecapModal() {
+      document.getElementById('semesterRecapModal').style.display = 'none';
+    }
+
+    function printSemesterRecap() {
+      document.body.classList.add('printing-semester-recap');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-semester-recap');
+      }, 500);
+    }
+
+    function exportSemesterArchiveJson() {
+      const sem = document.getElementById('recapSemesterSelect').value || state.settings.activeSemester || 'Ganjil';
+      const recap = buildSemesterRecapData(sem);
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        schoolName: state.settings.schoolName,
+        className: state.settings.className,
+        academicYear: state.settings.academicYear,
+        semester: sem,
+        teacherName: state.settings.teacherName,
+        students: state.students,
+        subjects: state.subjects,
+        recapSummary: recap
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `arsip-semester-${sem.toLowerCase()}-${(state.settings.academicYear || '2026').replace(/\//g, '-')}.json`;
+      a.click();
+      showToast(`Arsip lengkap Semester ${sem} berhasil diunduh!`);
     }
 
     function saveGradingRules() {
@@ -2799,7 +3175,7 @@
     function processBulkPasteStudents() {
       const raw = document.getElementById('bulkStudentsText').value.trim();
       if (!raw) {
-        showToast('Tempel daftar nama siswa pada kotak teks terlebih dahulu.');
+        showToast('Tempel daftar nama murid pada kotak teks terlebih dahulu.');
         return;
       }
 
@@ -2807,7 +3183,7 @@
       let added = 0;
 
       // Remove placeholder students if they are the only ones
-      if (state.students.length === 2 && state.students[0].name.includes('Contoh Siswa 1')) {
+      if (state.students.length === 2 && state.students[0].name.includes('Contoh Murid 1')) {
         state.students = [];
       }
 
@@ -2834,11 +3210,11 @@
       saveState(true);
       renderSettingsStudents();
       renderHome();
-      showToast(`${added} siswa berhasil ditambahkan!`);
+      showToast(`${added} murid berhasil ditambahkan!`);
     }
 
     function deleteStudent(id) {
-      if (!confirm('Hapus siswa ini dari daftar kelas?')) return;
+      if (!confirm('Hapus murid ini dari daftar kelas?')) return;
       state.students = state.students.filter(s => s.id !== id);
       saveState(true);
       renderSettingsStudents();
@@ -2848,7 +3224,7 @@
     function editStudentPrompt(id) {
       const st = state.students.find(s => s.id === id);
       if (!st) return;
-      const newName = prompt('Edit Nama Siswa:', st.name);
+      const newName = prompt('Edit Nama Murid:', st.name);
       if (newName === null || !newName.trim()) return;
       const newNis = prompt('Edit NIS (opsional):', st.nis || '');
       const newJk = prompt('Jenis Kelamin (L / P):', st.jk || 'L');
@@ -2861,7 +3237,7 @@
 
     function renderSettingsStudents() {
       const box = document.getElementById('settingsStudentList');
-      box.innerHTML = `<div style="font-size:0.8rem; font-weight:700; margin-bottom:8px;">Terdaftar: ${state.students.length} Siswa</div>` +
+      box.innerHTML = `<div style="font-size:0.8rem; font-weight:700; margin-bottom:8px;">Terdaftar: ${state.students.length} Murid</div>` +
         state.students.map((st, idx) => `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--border);">
             <div style="font-size:0.86rem;">
